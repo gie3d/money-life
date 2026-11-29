@@ -4,6 +4,19 @@ Newest first. This file is shown in the app at `/releases` (the "Release notes" 
 `## [version] - date` headings as they are. When you ship a change, add a new version at the top and bump `version`
 in `package.json` to match. Under each `###` section, add an `*Open:*` line linking to the page it changed.
 
+## [1.11.0] - 2026-11-29
+
+### Profit against cost on Performance
+*Open:* [Performance](/performance)
+- The Performance table now has a **Cost** column: what the units you still held at the end of the period cost you,
+  fees included, whenever you bought them. For a past year, that's the holding on 31 December.
+- **Profit / loss** shows value at end minus that cost, with the percentage of cost under it. It's the gap above the
+  dashed line in the chart on the period's last day, so it counts growth from before the period too. Profit already
+  taken by selling isn't included.
+- **Return** is now the small percentage under **Gain** instead of a column of its own. Small labels under the
+  headings show how **Gain** (end − start − in / out) and **Profit / loss** (end − cost) are worked out.
+- The page is wider, so the whole table fits without scrolling sideways on a laptop or desktop screen.
+
 ## [1.10.0] - 2026-11-29
 
 ### Plan where income goes
