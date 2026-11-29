@@ -4,6 +4,24 @@ Newest first. This file is shown in the app at `/releases` (the "Release notes" 
 `## [version] - date` headings as they are. When you ship a change, add a new version at the top and bump `version`
 in `package.json` to match. Under each `###` section, add an `*Open:*` line linking to the page it changed.
 
+## [1.10.0] - 2026-11-29
+
+### Plan where income goes
+*Open:* [Plans](/plans?tab=income)
+- An income plan now has a **Where it goes** section. Add a row per target: pick an asset and give it an amount, or a
+  share (**%**) of the plan's total income. Switching between amount and % keeps the same money.
+- It shows what's **planned** and what's **left** (or **over by**, in red), with a bar of where it all goes. For a
+  recurring income like a salary, it also shows the amount for each payment.
+- **What's left goes to** picks a default asset for the income no row takes. Until one is picked, the leftover is
+  flagged and left out of the mix.
+- While you type, each row shows that asset's share of all your assets **now → after**, and **Your mix after this
+  income** shows every category's share now → after against its target from the Allocation page: green when it
+  moves towards the target, red when it moves away, and how much more would bring it to target.
+- A row can also go to a **spending plan** (a car, a trip): pick it under **Spending plans** in the list. The row
+  shows what that plan still has to pay and how much of it this covers. That money counts as spent, so it isn't
+  added to your asset mix.
+- It is only a plan: nothing is moved between your assets.
+
 ## [1.9.0] - 2026-11-24
 
 ### Fetch the latest price

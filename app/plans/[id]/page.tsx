@@ -3,19 +3,20 @@ import Breadcrumb from "@/components/Breadcrumb";
 import ConfirmDelete from "@/components/ConfirmDelete";
 import EditPlanItem from "@/components/EditPlanItem";
 import FundingForm from "@/components/FundingForm";
+import IncomeAllocation, { type AllocationAsset, type AllocationCategory, type AllocationPlan } from "@/components/IncomeAllocation";
 import PlanChart from "@/components/PlanChart";
 import PlanItemForm from "@/components/PlanItemForm";
 import PlanSettings from "@/components/PlanSettings";
 import Markdown from "@/components/Markdown";
 import NotesEditor from "@/components/NotesEditor";
 import { deletePlan, deletePlanItem, setPlanArchived, updatePlanNotes } from "@/app/actions/plans";
-import { getPlan, listAccounts, listCategories, listEntries, listPlanAssets, listPlanItems, listPrices, listTrades } from "@/lib/data";
+import { getPlan, listAccounts, listCategories, listEntries, listPlanAllocations, listPlanAssets, listPlanItems, listPlans, listPrices, listTrades } from "@/lib/data";
 import { sortByCategory } from "@/lib/group";
 import { day, money, monthLabel, tone } from "@/lib/format";
 import { finish, incomePayments, monthsText, payments, schedule } from "@/lib/plan";
 import { holdings } from "@/lib/portfolio";
 import { requireUser } from "@/lib/session";
-import { FREQUENCIES, labelOf, type Plan, type PlanItem } from "@/lib/types";
+import { FREQUENCIES, labelOf, type Plan, type PlanAllocation, type PlanItem } from "@/lib/types";
 
 export async function generateMetadata({ params }: PageProps<"/plans/[id]">) {
   const user = await requireUser();
@@ -34,7 +35,28 @@ export default async function PlanPage({ params }: PageProps<"/plans/[id]">) {
     listPlanItems(user.id, plan.id), listPlanAssets(user.id),
     listAccounts(user.id), listEntries(user.id), listTrades(user.id), listPrices(user.id), listCategories(user.id),
   ]);
-  if (plan.kind === "income") return <IncomePlan plan={plan} items={items} currency={cur} />;
+  if (plan.kind === "income") {
+    const [allocations, everyAccount, plans, everyItem] = await Promise.all([
+      listPlanAllocations(user.id, plan.id), listAccounts(user.id, true), listPlans(user.id), listPlanItems(user.id),
+    ]);
+    // Spending plans a row can pay towards, with what is still to pay from today on.
+    const today = new Date().toISOString().slice(0, 10);
+    const picked = new Set(allocations.map((a) => a.targetPlanId));
+    const spending = plans
+      .filter((p) => p.kind === "expense" && (!p.archived || picked.has(p.id)))
+      .map((p) => ({
+        id: p.id, name: p.name, archived: p.archived,
+        toPay: payments(everyItem.filter((i) => i.planId === p.id)).filter((x) => x.date >= today).reduce((t, x) => t + x.amount, 0),
+      }));
+    // What each asset is worth now, archived ones left out as on the Allocation page, to show the mix after.
+    const worth = new Map(holdings(accounts, entries, trades, prices).map((h) => [h.account.id, h.value]));
+    const targets = sortByCategory(everyAccount, (a) => a.categoryId, categories).map((a) => ({
+      id: a.id, name: a.name, color: a.categoryColor, categoryId: a.categoryId, category: a.categoryName, archived: a.archived,
+      value: a.archived ? 0 : worth.get(a.id) ?? 0,
+    }));
+    const mix = categories.map((c) => ({ id: c.id, name: c.name, color: c.color, target: c.target }));
+    return <IncomePlan plan={plan} items={items} currency={cur} allocation={{ allocations, targets, categories: mix, spending }} />;
+  }
   const held = holdings(accounts, entries, trades, prices);
   const chosen = new Set(funding.get(plan.id) ?? []);
   const funds = held.filter((h) => chosen.has(h.account.id)).reduce((s, h) => s + h.value, 0);
@@ -205,7 +227,9 @@ function Figure({ label, value, hint, cls = "" }: { label: string; value: string
 }
 
 /** An income plan: money coming in (a salary, a bonus), with no funds or schedule to cover. */
-function IncomePlan({ plan, items, currency: cur }: { plan: Plan; items: PlanItem[]; currency: string }) {
+function IncomePlan({ plan, items, currency: cur, allocation }: {
+  plan: Plan; items: PlanItem[]; currency: string; allocation: { allocations: PlanAllocation[]; targets: AllocationAsset[]; categories: AllocationCategory[]; spending: AllocationPlan[] };
+}) {
   const today = new Date().toISOString().slice(0, 10);
   const all = incomePayments(items);
   const coming = all.filter((p) => p.date >= today);
@@ -281,6 +305,9 @@ function IncomePlan({ plan, items, currency: cur }: { plan: Plan; items: PlanIte
           ))}
         </section>
       )}
+
+      <IncomeAllocation planId={plan.id} total={total} payments={items.length === 1 && items[0].occurrences > 1 ? items[0].occurrences : null}
+        assets={allocation.targets} categories={allocation.categories} plans={allocation.spending} allocations={allocation.allocations} defaultAccountId={plan.defaultAccountId} currency={cur} />
 
       <PlanSettings plan={plan} currency={cur} />
 

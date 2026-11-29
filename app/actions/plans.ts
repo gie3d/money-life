@@ -153,3 +153,61 @@ export async function setPlanAssets(planId: number, _: FormState, form: FormData
   }
   revalidatePath("/", "layout");
 }
+
+/**
+ * Replaces where an income plan's money goes with the rows sent: `target`, `mode` and `value`, one of each per row,
+ * in order. A target is an asset id, or "p" and a spending plan's id. Rows with no target and no value are skipped;
+ * only the user's own assets and expense plans count. `default` is the asset that gets what's left.
+ */
+export async function setPlanAllocations(planId: number, _: FormState, form: FormData): Promise<FormState> {
+  const user = await requireEditable();
+  const plan = await getPlan(user.id, planId);
+  if (!plan || plan.kind !== "income") return { error: "That plan no longer exists." };
+  const targets = form.getAll("target").map(String);
+  const modes = form.getAll("mode").map(String);
+  const values = form.getAll("value");
+
+  const rows: { accountId: number | null; planId: number | null; mode: "amount" | "percent"; value: number }[] = [];
+  for (let i = 0; i < targets.length; i++) {
+    const toPlan = targets[i].startsWith("p");
+    const id = Number(toPlan ? targets[i].slice(1) : targets[i]);
+    const value = num(values[i] ?? null);
+    if (!targets[i] && Number.isNaN(value)) continue;
+    const mode = modes[i] === "percent" ? "percent" : "amount";
+    if (!Number.isInteger(id) || id <= 0) return { error: `Pick an asset or plan for row ${i + 1}.` };
+    if (!(value > 0)) return { error: `Enter more than zero for row ${i + 1}.` };
+    if (mode === "percent" && value > 100) return { error: `A share can be at most 100% (row ${i + 1}).` };
+    rows.push({ accountId: toPlan ? null : id, planId: toPlan ? id : null, mode, value });
+  }
+  if (rows.length > 100) return { error: "Up to 100 targets." };
+  const fallback = form.get("default") ? Number(form.get("default")) : null;
+  if (fallback !== null && !Number.isInteger(fallback)) return { error: "Pick the asset for what's left." };
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("DELETE FROM plan_allocations WHERE plan_id = $1", [planId]);
+    await client.query(
+      "UPDATE plans SET default_account_id = (SELECT id FROM accounts WHERE id = $3 AND user_id = $2) WHERE id = $1 AND user_id = $2",
+      [planId, user.id, fallback],
+    );
+    for (const [i, r] of rows.entries()) {
+      if (r.planId !== null) await client.query(
+        `INSERT INTO plan_allocations (plan_id, target_plan_id, mode, value, position)
+         SELECT $1, id, $3, $4, $5 FROM plans WHERE id = $2 AND user_id = $6 AND kind = 'expense'`,
+        [planId, r.planId, r.mode, r.value, i, user.id],
+      );
+      else await client.query(
+        "INSERT INTO plan_allocations (plan_id, account_id, mode, value, position) SELECT $1, id, $3, $4, $5 FROM accounts WHERE id = $2 AND user_id = $6",
+        [planId, r.accountId, r.mode, r.value, i, user.id],
+      );
+    }
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+  revalidatePath(`/plans/${planId}`);
+}

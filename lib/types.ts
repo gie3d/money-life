@@ -154,6 +154,8 @@ export type Plan = {
   notes: string | null;
   /** Put aside: kept, but off the Plans page and out of the forecast. */
   archived: boolean;
+  /** Income plans: the asset that gets whatever "Where it goes" leaves over; null when not picked. */
+  defaultAccountId: number | null;
 };
 
 export const FREQUENCIES = [
@@ -178,6 +180,17 @@ export type PlanItem = {
   startDate: string;
   /** How many payments, counting the first. Always 1 for a one-time cost. */
   occurrences: number;
+};
+
+/** Where part of an income plan's money is meant to go: a fixed amount, or a percentage of the plan's total income. */
+export type PlanAllocation = {
+  id: number;
+  /** The asset it goes to, or null when it goes to a spending plan instead. */
+  accountId: number | null;
+  /** The spending (expense) plan it pays towards, or null for an asset. */
+  targetPlanId: number | null;
+  mode: "amount" | "percent";
+  value: number;
 };
 
 /** A regular bill. Payments fall every `everyMonths` months from `firstDue`, until `endDate` if set. */
