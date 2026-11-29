@@ -2,7 +2,7 @@ import "server-only";
 import { btcFx } from "./btc";
 import { pool } from "./db";
 import { convertTrades, deriveTrades } from "./investment";
-import type { Account, Bill, Goal, GoalVersion, Category, Entry, Frequency, JournalEntry, Plan, PlanItem, PricePoint, MonthlyIncome, MonthlyNote, MonthlySpending, Spending, SpendingCategory, Tier, Total, Trade, Transfer } from "./types";
+import type { Account, Bill, Goal, GoalVersion, Category, Entry, Frequency, JournalEntry, Plan, PlanAllocation, PlanItem, PricePoint, MonthlyIncome, MonthlyNote, MonthlySpending, Spending, SpendingCategory, Tier, Total, Trade, Transfer } from "./types";
 
 /* Every query takes the user id and filters on it: an id in a URL or form is never trusted by itself. */
 
@@ -187,6 +187,21 @@ export async function listPlanItems(userId: number, planId?: number): Promise<Pl
     startDate: r.start_date as string,
     occurrences: Number(r.occurrences),
   }));
+}
+
+/** Where an income plan's money is meant to go, in the order the user listed it. */
+export async function listPlanAllocations(userId: number, planId: number): Promise<PlanAllocation[]> {
+  const { rows } = await pool.query(
+    `SELECT a.id, a.account_id, a.mode, a.value FROM plan_allocations a JOIN plans p ON p.id = a.plan_id
+     WHERE p.user_id = $1 AND p.id = $2 ORDER BY a.position, a.id`,
+    [userId, planId],
+  );
+  const fx = await btcFx(userId);
+  return rows.map((r) => {
+    const mode = r.mode as PlanAllocation["mode"];
+    const value = Number(r.value);
+    return { id: Number(r.id), accountId: Number(r.account_id), mode, value: fx && mode === "amount" ? fx.now(value) : value };
+  });
 }
 
 /** Which assets pay for which plan: plan id to account ids. */

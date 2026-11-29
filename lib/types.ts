@@ -180,6 +180,14 @@ export type PlanItem = {
   occurrences: number;
 };
 
+/** Where part of an income plan's money is meant to go: a fixed amount, or a percentage of the plan's total income. */
+export type PlanAllocation = {
+  id: number;
+  accountId: number;
+  mode: "amount" | "percent";
+  value: number;
+};
+
 /** A regular bill. Payments fall every `everyMonths` months from `firstDue`, until `endDate` if set. */
 export type Bill = {
   id: number;

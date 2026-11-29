@@ -153,3 +153,48 @@ export async function setPlanAssets(planId: number, _: FormState, form: FormData
   }
   revalidatePath("/", "layout");
 }
+
+/**
+ * Replaces where an income plan's money goes with the rows sent: `target`, `mode` and `value`, one of each per row,
+ * in order. Rows with no asset and no value are skipped; only the user's own assets count.
+ */
+export async function setPlanAllocations(planId: number, _: FormState, form: FormData): Promise<FormState> {
+  const user = await requireEditable();
+  const plan = await getPlan(user.id, planId);
+  if (!plan || plan.kind !== "income") return { error: "That plan no longer exists." };
+  const targets = form.getAll("target").map(String);
+  const modes = form.getAll("mode").map(String);
+  const values = form.getAll("value");
+
+  const rows: { accountId: number; mode: "amount" | "percent"; value: number }[] = [];
+  for (let i = 0; i < targets.length; i++) {
+    const accountId = Number(targets[i]);
+    const value = num(values[i] ?? null);
+    if (!targets[i] && Number.isNaN(value)) continue;
+    const mode = modes[i] === "percent" ? "percent" : "amount";
+    if (!Number.isInteger(accountId) || accountId <= 0) return { error: `Pick an asset for row ${i + 1}.` };
+    if (!(value > 0)) return { error: `Enter more than zero for row ${i + 1}.` };
+    if (mode === "percent" && value > 100) return { error: `A share can be at most 100% (row ${i + 1}).` };
+    rows.push({ accountId, mode, value });
+  }
+  if (rows.length > 100) return { error: "Up to 100 targets." };
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("DELETE FROM plan_allocations WHERE plan_id = $1", [planId]);
+    for (const [i, r] of rows.entries()) {
+      await client.query(
+        "INSERT INTO plan_allocations (plan_id, account_id, mode, value, position) SELECT $1, id, $3, $4, $5 FROM accounts WHERE id = $2 AND user_id = $6",
+        [planId, r.accountId, r.mode, r.value, i, user.id],
+      );
+    }
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+  revalidatePath(`/plans/${planId}`);
+}
