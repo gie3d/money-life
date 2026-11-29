@@ -46,6 +46,8 @@ export type Performance = {
   gain: number;
   /** Modified Dietz return: gain over start plus time-weighted contributions. Null when undefined. */
   returnPct: number | null;
+  /** What the units held at the end of the window cost, whenever they were bought (fees included). */
+  cost: number;
 };
 
 /**
@@ -85,6 +87,7 @@ export function accountPerformance(entries: Entry[], from: string, to: string): 
     contributions,
     gain,
     returnPct: base > 0 && span > 0 ? gain / base : null,
+    cost: end.cost ?? end.value,
   };
 }
 
@@ -162,10 +165,11 @@ export function totalPerformance(byAccount: Entry[][], from: string, to: string)
   const end = sum((p) => p.end);
   const contributions = sum((p) => p.contributions);
   const gain = sum((p) => p.gain);
+  const cost = sum((p) => p.cost);
   // Weight each account by its own capital base so the total return is the capital-weighted one.
   const bases = parts.map((p) => (p.returnPct && p.returnPct !== -1 ? p.gain / p.returnPct : p.start));
   const base = bases.reduce((s, b) => s + b, 0);
-  return { start, end, contributions, gain, returnPct: base > 0 ? gain / base : null };
+  return { start, end, contributions, gain, returnPct: base > 0 ? gain / base : null, cost };
 }
 
 export const daysBetween = (a: string, b: string) => Math.round((ms(b) - ms(a)) / DAY);

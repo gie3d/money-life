@@ -102,7 +102,7 @@ export default async function PerformancePage({ searchParams }: PageProps<"/perf
   const off = (members: Holding[]) => members.every((h) => hidden.includes(h.account.id));
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
       <div>
         <SectionTabs section="assets" current="/performance" />
         <h1 className="mt-2 text-3xl">Performance</h1>
@@ -157,7 +157,7 @@ export default async function PerformancePage({ searchParams }: PageProps<"/perf
             </nav>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-sm">
+            <table className="w-full min-w-[52rem] text-sm">
               <thead>
                 <tr className="eyebrow border-y border-line text-left">
                   <th className="w-10 py-2 pl-4 sm:pl-6">{toggle(invs, "Show all investments in the charts")}</th>
@@ -165,8 +165,9 @@ export default async function PerformancePage({ searchParams }: PageProps<"/perf
                   <th className="py-2 text-right">Value at start</th>
                   <th className="py-2 text-right">Net in / out</th>
                   <th className="py-2 text-right">Value at end</th>
-                  <th className="py-2 text-right">Gain</th>
-                  <th className="py-2 pr-4 text-right sm:pr-6">Return</th>
+                  <th className="py-2 text-right">Cost</th>
+                  <th className="py-2 text-right" title="Value at end minus cost">Profit / loss<span className="block text-[0.65rem] font-normal normal-case tracking-normal text-ink-3">end − cost</span></th>
+                  <th className="py-2 pr-4 text-right sm:pr-6" title="Value at end minus value at start minus net in / out; below it, the return">Gain<span className="block text-[0.65rem] font-normal normal-case tracking-normal text-ink-3">end − start − in / out</span></th>
                 </tr>
               </thead>
               {by === "asset" ? (
@@ -221,8 +222,9 @@ export default async function PerformancePage({ searchParams }: PageProps<"/perf
                   <td className="num py-3 text-right">{money(perf.start, cur)}</td>
                   <td className="num py-3 text-right">{signedMoney(perf.contributions, cur)}</td>
                   <td className="num py-3 text-right">{money(perf.end, cur)}</td>
-                  <td className={`num py-3 text-right ${tone(perf.gain)}`}>{signedMoney(perf.gain, cur)}</td>
-                  <td className={`num py-3 pr-4 text-right sm:pr-6 ${tone(perf.returnPct ?? 0)}`}>{pct(perf.returnPct)}</td>
+                  <td className="num py-3 text-right">{money(perf.cost, cur)}</td>
+                  <ProfitCell p={perf} cur={cur} py="py-3" />
+                  <GainCell p={perf} cur={cur} py="py-3" />
                 </tr>
               </tfoot>
             </table>
@@ -233,8 +235,9 @@ export default async function PerformancePage({ searchParams }: PageProps<"/perf
               <li><span className="font-semibold text-ink-2">Value at start</span>: what it was worth when the period began, from the last value recorded on or before that day. For an asset first recorded inside the period, its first value.</li>
               <li><span className="font-semibold text-ink-2">Net in / out</span>: what you bought minus what you got from sales during the period. Negative means you took money out.</li>
               <li><span className="font-semibold text-ink-2">Value at end</span>: what it was worth at the end of the period, at the last price known by then.</li>
-              <li><span className="font-semibold text-ink-2">Gain</span>: how much it grew by itself: value at end, minus value at start, minus net in / out. Buying or selling doesn&apos;t count as gain or loss.</li>
-              <li><span className="font-semibold text-ink-2">Return</span>: gain as a percentage of the money that was invested, counting money added or taken out partway through only for the time it was in. A row with no value at the start shows &ldquo;—&rdquo;.</li>
+              <li><span className="font-semibold text-ink-2">Cost</span>: what the units you still held at the end of the period cost you, fees included, whenever you bought them. For a past year, that&apos;s the holding on 31 December.</li>
+              <li><span className="font-semibold text-ink-2">Profit / loss</span>: value at end minus cost, and that as a percentage of cost. It&apos;s the gap above the dashed line in the chart on the period&apos;s last day, so it counts growth from before the period too. Profit already taken by selling isn&apos;t included.</li>
+              <li><span className="font-semibold text-ink-2">Gain</span>: how much it grew by itself: value at end, minus value at start, minus net in / out. Buying or selling doesn&apos;t count as gain or loss. The percentage under it is the return: gain as a percentage of the money that was invested, counting money added or taken out partway through only for the time it was in. A row with no value at the start shows &ldquo;—&rdquo;.</li>
             </ul>
           </div>
         </section>
@@ -251,7 +254,7 @@ const GROUPINGS = [
 
 type PerfRow = { key: string; members: Holding[]; p: Performance };
 
-/** The five figures of a performance row: start, net in / out, end, gain and return. */
+/** The figures of a performance row: start, net in / out, end, cost, profit / loss, and gain with its return. */
 function PerfCells({ p, cur, strong = false }: { p: Performance; cur: string; strong?: boolean }) {
   const py = strong ? "py-3" : "py-2.5";
   return (
@@ -259,9 +262,31 @@ function PerfCells({ p, cur, strong = false }: { p: Performance; cur: string; st
       <td className={`num ${py} text-right`}>{money(p.start, cur)}</td>
       <td className={`num ${py} text-right`}>{signedMoney(p.contributions, cur)}</td>
       <td className={`num ${py} text-right ${strong ? "font-semibold" : ""}`}>{money(p.end, cur)}</td>
-      <td className={`num ${py} text-right ${strong ? "font-semibold" : ""} ${tone(p.gain)}`}>{signedMoney(p.gain, cur)}</td>
-      <td className={`num ${py} pr-4 text-right sm:pr-6 ${strong ? "font-semibold" : ""} ${tone(p.returnPct ?? 0)}`}>{pct(p.returnPct)}</td>
+      <td className={`num ${py} text-right`}>{money(p.cost, cur)}</td>
+      <ProfitCell p={p} cur={cur} py={py} strong={strong} />
+      <GainCell p={p} cur={cur} py={py} strong={strong} />
     </>
+  );
+}
+
+/** Value at end against what the units held then cost: the amount, and below it the share of cost. */
+function ProfitCell({ p, cur, py, strong = false }: { p: Performance; cur: string; py: string; strong?: boolean }) {
+  const pl = p.end - p.cost;
+  return (
+    <td className={`num ${py} text-right ${strong ? "font-semibold" : ""} ${tone(pl)}`}>
+      {signedMoney(pl, cur)}
+      <span className="block text-xs font-normal">{pct(p.cost > 0 ? pl / p.cost : null)}</span>
+    </td>
+  );
+}
+
+/** Growth in the period that didn't come from money in or out, and below it the return. */
+function GainCell({ p, cur, py, strong = false }: { p: Performance; cur: string; py: string; strong?: boolean }) {
+  return (
+    <td className={`num ${py} pr-4 text-right sm:pr-6 ${strong ? "font-semibold" : ""} ${tone(p.gain)}`}>
+      {signedMoney(p.gain, cur)}
+      <span className="block text-xs font-normal">{pct(p.returnPct)}</span>
+    </td>
   );
 }
 
