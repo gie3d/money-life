@@ -112,6 +112,23 @@ export default function IncomeAllocation({ planId, total, payments, assets, cate
         <p className="text-sm text-ink-3">Add some income above first, then plan where it goes.</p>
       ) : (
         <>
+          <div className="space-y-1.5 rounded-2xl bg-surface-2 p-3">
+            <label className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="font-semibold">What&apos;s left goes to</span>
+              <AssetSelect name="default" value={fallback} assets={assets} empty="Pick a default asset…" label="Asset for what's left"
+                onChange={(v) => { setSaved(false); setFallback(v); }} />
+            </label>
+            {left > 0 && !fallback ? (
+              <p className="text-xs font-semibold text-miss-text">Pick where the {money(left, currency)} left should go. Until then it isn&apos;t counted in the mix below.</p>
+            ) : left > 0 ? (
+              <p className="num text-xs text-ink-3">
+                {money(left, currency)}{each(left)} goes to {byId.get(fallback)?.name}: {p(share(byId.get(fallback)?.value ?? 0, nowTotal))} → {p(share((byId.get(fallback)?.value ?? 0) + (added.get(fallback) ?? 0), afterTotal))} of your assets.
+              </p>
+            ) : (
+              <p className="text-xs text-ink-3">Whatever the rows below don&apos;t take goes here, now or when they change.</p>
+            )}
+          </div>
+
           <div className="grid grid-cols-3 gap-4">
             <Figure label="Income" value={money(total, currency)} hint={payments ? `${money(total / payments, currency)} each payment` : undefined} />
             <Figure label="Planned" value={money(planned, currency)} hint={`${Math.round((planned / total) * 100)}%${toSpending > 0 ? ` · ${money(toSpending, currency)} to spending` : ""}`} />
@@ -194,23 +211,6 @@ export default function IncomeAllocation({ planId, total, payments, assets, cate
             })}
           </ul>
           <button type="button" onClick={() => { setSaved(false); setRows((rs) => [...rs, blank()]); }} className="btn btn-quiet">+ Add a target</button>
-
-          <div className="space-y-1.5 rounded-2xl bg-surface-2 p-3">
-            <label className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="font-semibold">What&apos;s left goes to</span>
-              <AssetSelect name="default" value={fallback} assets={assets} empty="Pick a default asset…" label="Asset for what's left"
-                onChange={(v) => { setSaved(false); setFallback(v); }} />
-            </label>
-            {left > 0 && !fallback ? (
-              <p className="text-xs font-semibold text-miss-text">Pick where the {money(left, currency)} left should go. Until then it isn&apos;t counted in the mix below.</p>
-            ) : left > 0 ? (
-              <p className="num text-xs text-ink-3">
-                {money(left, currency)}{each(left)} goes to {byId.get(fallback)?.name}: {p(share(byId.get(fallback)?.value ?? 0, nowTotal))} → {p(share((byId.get(fallback)?.value ?? 0) + (added.get(fallback) ?? 0), afterTotal))} of your assets.
-              </p>
-            ) : (
-              <p className="text-xs text-ink-3">Any income no row takes goes here, now or when the rows change.</p>
-            )}
-          </div>
 
           {mix.length > 0 && (
             <div>
