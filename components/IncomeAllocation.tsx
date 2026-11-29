@@ -15,6 +15,12 @@ export type AllocationAsset = { id: number; name: string; color: string; categor
 /** A category, with the share of the total aimed for on the Allocation page (0 to 1), or null. */
 export type AllocationCategory = { id: number; name: string; color: string; target: number | null };
 
+/** A spending plan a row can pay towards, with what it still has to pay from today on. */
+export type AllocationPlan = { id: number; name: string; archived: boolean; toPay: number };
+
+/** Spending plans have no category colour: one muted tone for all of them. */
+const SPEND = "var(--ink-2)";
+
 type Row = { key: number; target: string; mode: "amount" | "percent"; value: string };
 
 let next = 0;
@@ -24,7 +30,7 @@ const blank = (): Row => ({ key: ++next, target: "", mode: "amount", value: "" }
  * Where an income plan's money is meant to go: each row sends a fixed amount, or a share of the total, to one asset.
  * What no row takes is what's left. Only a plan: nothing is moved between assets.
  */
-export default function IncomeAllocation({ planId, total, payments, assets, categories, allocations, defaultAccountId, currency }: {
+export default function IncomeAllocation({ planId, total, payments, assets, categories, plans, allocations, defaultAccountId, currency }: {
   planId: number;
   /** The plan's total income: what the rows share out. */
   total: number;
@@ -32,6 +38,7 @@ export default function IncomeAllocation({ planId, total, payments, assets, cate
   payments: number | null;
   assets: AllocationAsset[];
   categories: AllocationCategory[];
+  plans: AllocationPlan[];
   allocations: PlanAllocation[];
   /** The asset that gets what's left. */
   defaultAccountId: number | null;
@@ -40,7 +47,7 @@ export default function IncomeAllocation({ planId, total, payments, assets, cate
   const [fallback, setFallback] = useState(defaultAccountId ? String(defaultAccountId) : "");
   const [rows, setRows] = useState<Row[]>(() =>
     allocations.length
-      ? allocations.map((a) => ({ key: ++next, target: String(a.accountId), mode: a.mode, value: plainNumber(a.value) }))
+      ? allocations.map((a) => ({ key: ++next, target: a.targetPlanId !== null ? `p${a.targetPlanId}` : String(a.accountId), mode: a.mode, value: plainNumber(a.value) }))
       : [blank()],
   );
   const [saved, setSaved] = useState(false);
@@ -59,9 +66,18 @@ export default function IncomeAllocation({ planId, total, payments, assets, cate
     return r.mode === "percent" ? (total * v) / 100 : v;
   };
   const byId = new Map(assets.map((a) => [String(a.id), a]));
+  // Spending plans, keyed as their rows' targets are: "p" and the plan id.
+  const planById = new Map(plans.map((pl) => [`p${pl.id}`, pl]));
+  const spent = new Map<string, number>();
   const planned = rows.reduce((s, r) => s + amountOf(r), 0);
   const left = total - planned;
-  const segments = rows.map((r) => ({ key: r.key, value: amountOf(r), color: byId.get(r.target)?.color ?? "var(--ink-3)", name: byId.get(r.target)?.name ?? "No asset yet" })).filter((s) => s.value > 0);
+  const segments = rows.map((r) => ({
+    key: r.key, value: amountOf(r),
+    color: byId.get(r.target)?.color ?? (planById.has(r.target) ? SPEND : "var(--ink-3)"),
+    name: byId.get(r.target)?.name ?? planById.get(r.target)?.name ?? "Nothing picked yet",
+  })).filter((s) => s.value > 0);
+  for (const r of rows) if (planById.has(r.target) && amountOf(r) > 0) spent.set(r.target, (spent.get(r.target) ?? 0) + amountOf(r));
+  const toSpending = [...spent.values()].reduce((t, n) => t + n, 0);
   const scale = Math.max(total, planned) || 1;
   const each = (n: number) => (payments ? ` · ${money(n / payments, currency)} each payment` : "");
 
@@ -88,7 +104,7 @@ export default function IncomeAllocation({ planId, total, payments, assets, cate
       <div>
         <h2 className="text-lg">Where it goes</h2>
         <p className="text-xs text-ink-3">
-          Plan where this money should go: pick an asset and give it an amount, or a share of the total income. What isn&apos;t given a place is what&apos;s left. This is only a plan: nothing is moved.
+          Plan where this money should go: pick an asset, or a spending plan to pay towards, and give it an amount, or a share of the total income. What isn&apos;t given a place is what&apos;s left. This is only a plan: nothing is moved.
         </p>
       </div>
 
@@ -98,7 +114,7 @@ export default function IncomeAllocation({ planId, total, payments, assets, cate
         <>
           <div className="grid grid-cols-3 gap-4">
             <Figure label="Income" value={money(total, currency)} hint={payments ? `${money(total / payments, currency)} each payment` : undefined} />
-            <Figure label="Planned" value={money(planned, currency)} hint={`${Math.round((planned / total) * 100)}%`} />
+            <Figure label="Planned" value={money(planned, currency)} hint={`${Math.round((planned / total) * 100)}%${toSpending > 0 ? ` · ${money(toSpending, currency)} to spending` : ""}`} />
             <Figure label={left < 0 ? "Over by" : "Left"} value={money(Math.abs(left), currency)}
               hint={payments ? `${money(Math.abs(left) / payments, currency)} each payment` : `${Math.round((Math.abs(left) / total) * 100)}%`}
               cls={left < 0 ? "text-miss-text" : left > 0 ? "text-go-text" : ""} />
@@ -115,12 +131,13 @@ export default function IncomeAllocation({ planId, total, payments, assets, cate
           <ul className="space-y-2">
             {rows.map((r, i) => {
               const asset = byId.get(r.target);
+              const spend = planById.get(r.target);
               const amount = amountOf(r);
               return (
                 <li key={r.key} className="rounded-2xl border border-line p-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: asset?.color ?? "var(--line)" }} />
-                    <AssetSelect name="target" value={r.target} assets={assets} empty="Pick an asset…" label={`Asset for row ${i + 1}`}
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: asset?.color ?? (spend ? SPEND : "var(--line)") }} />
+                    <AssetSelect name="target" value={r.target} assets={assets} plans={plans} empty="Pick an asset or plan…" label={`Asset or plan for row ${i + 1}`}
                       onChange={(v) => edit(r.key, { target: v })} />
                     <div className="flex flex-1 basis-40 items-center gap-2">
                       <NumberInput name="value" value={r.value} onValueChange={(v) => edit(r.key, { value: v })} placeholder="0"
@@ -156,6 +173,20 @@ export default function IncomeAllocation({ planId, total, payments, assets, cate
                           {asset.name}: <span className="font-semibold text-ink-2">{p(share(asset.value, nowTotal))} → {p(share(asset.value + (added.get(r.target) ?? 0), afterTotal))}</span> of your assets
                         </span>
                       )}
+                      {spend && (
+                        <span className="block sm:inline">
+                          <span className="hidden sm:inline"> · </span>
+                          {spend.toPay > 0 ? (
+                            <>
+                              {spend.name}: {money(spend.toPay, currency)} still to pay,{" "}
+                              <span className={`font-semibold ${(spent.get(r.target) ?? 0) >= spend.toPay ? "text-go-text" : "text-ink-2"}`}>
+                                {(spent.get(r.target) ?? 0) >= spend.toPay ? "fully covered" : `${Math.round(((spent.get(r.target) ?? 0) / spend.toPay) * 100)}% covered`}
+                              </span>
+                              {(spent.get(r.target) ?? 0) > spend.toPay && ` (${money((spent.get(r.target) ?? 0) - spend.toPay, currency)} more than it needs)`}
+                            </>
+                          ) : `${spend.name} has nothing left to pay`}
+                        </span>
+                      )}
                     </p>
                   )}
                 </li>
@@ -185,7 +216,7 @@ export default function IncomeAllocation({ planId, total, payments, assets, cate
             <div>
               <h3 className="text-sm font-bold">Your mix after this income</h3>
               <p className="mb-2 text-xs text-ink-3">
-                Share of all your assets ({money(nowTotal, currency)} now, {money(afterTotal, currency)} after), by category, against the targets set on the Allocation page. It changes as you type.
+                Share of all your assets ({money(nowTotal, currency)} now, {money(afterTotal, currency)} after), by category, against the targets set on the Allocation page. Money sent to spending plans is spent, so it isn&apos;t added. It changes as you type.
               </p>
               <ul className="divide-y divide-line rounded-2xl border border-line">
                 {mix.map((c) => {
@@ -247,10 +278,11 @@ function Figure({ label, value, hint, cls = "" }: { label: string; value: string
   );
 }
 
-/** A dropdown of the assets, grouped by category. Archived ones are only listed when already picked. */
-function AssetSelect({ name, value, assets, empty, label, onChange }: {
-  name: string; value: string; assets: AllocationAsset[]; empty: string; label: string; onChange: (v: string) => void;
+/** A dropdown of the assets, grouped by category, then any spending plans. Archived ones are only listed when already picked. */
+function AssetSelect({ name, value, assets, plans = [], empty, label, onChange }: {
+  name: string; value: string; assets: AllocationAsset[]; plans?: AllocationPlan[]; empty: string; label: string; onChange: (v: string) => void;
 }) {
+  const spending = plans.filter((pl) => !pl.archived || `p${pl.id}` === value);
   return (
     <select name={name} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="field min-w-0 flex-1 basis-48">
       <option value="">{empty}</option>
@@ -262,6 +294,11 @@ function AssetSelect({ name, value, assets, empty, label, onChange }: {
           </optgroup>
         );
       })}
+      {spending.length > 0 && (
+        <optgroup label="Spending plans">
+          {spending.map((pl) => <option key={pl.id} value={`p${pl.id}`}>{pl.name}{pl.archived ? " (archived)" : ""}</option>)}
+        </optgroup>
+      )}
     </select>
   );
 }

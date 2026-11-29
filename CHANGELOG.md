@@ -17,6 +17,9 @@ in `package.json` to match. Under each `###` section, add an `*Open:*` line link
 - While you type, each row shows that asset's share of all your assets **now → after**, and **Your mix after this
   income** shows every category's share now → after against its target from the Allocation page: green when it
   moves towards the target, red when it moves away, and how much more would bring it to target.
+- A row can also go to a **spending plan** (a car, a trip): pick it under **Spending plans** in the list. The row
+  shows what that plan still has to pay and how much of it this covers. That money counts as spent, so it isn't
+  added to your asset mix.
 - It is only a plan: nothing is moved between your assets.
 
 ## [1.9.0] - 2026-11-24

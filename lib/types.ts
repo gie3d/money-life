@@ -185,7 +185,10 @@ export type PlanItem = {
 /** Where part of an income plan's money is meant to go: a fixed amount, or a percentage of the plan's total income. */
 export type PlanAllocation = {
   id: number;
-  accountId: number;
+  /** The asset it goes to, or null when it goes to a spending plan instead. */
+  accountId: number | null;
+  /** The spending (expense) plan it pays towards, or null for an asset. */
+  targetPlanId: number | null;
   mode: "amount" | "percent";
   value: number;
 };

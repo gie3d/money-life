@@ -193,7 +193,7 @@ export async function listPlanItems(userId: number, planId?: number): Promise<Pl
 /** Where an income plan's money is meant to go, in the order the user listed it. */
 export async function listPlanAllocations(userId: number, planId: number): Promise<PlanAllocation[]> {
   const { rows } = await pool.query(
-    `SELECT a.id, a.account_id, a.mode, a.value FROM plan_allocations a JOIN plans p ON p.id = a.plan_id
+    `SELECT a.id, a.account_id, a.target_plan_id, a.mode, a.value FROM plan_allocations a JOIN plans p ON p.id = a.plan_id
      WHERE p.user_id = $1 AND p.id = $2 ORDER BY a.position, a.id`,
     [userId, planId],
   );
@@ -201,7 +201,8 @@ export async function listPlanAllocations(userId: number, planId: number): Promi
   return rows.map((r) => {
     const mode = r.mode as PlanAllocation["mode"];
     const value = Number(r.value);
-    return { id: Number(r.id), accountId: Number(r.account_id), mode, value: fx && mode === "amount" ? fx.now(value) : value };
+    return {
+      id: Number(r.id), accountId: r.account_id == null ? null : Number(r.account_id), targetPlanId: r.target_plan_id == null ? null : Number(r.target_plan_id), mode, value: fx && mode === "amount" ? fx.now(value) : value };
   });
 }
 
