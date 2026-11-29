@@ -4,12 +4,16 @@ import { useActionState, useState } from "react";
 import { setPlanAllocations } from "@/app/actions/plans";
 import NumberInput from "./NumberInput";
 import Saved from "./Saved";
+import { ON_TARGET } from "@/lib/allocation";
 import { groupBy } from "@/lib/group";
 import { money, plainNumber } from "@/lib/format";
 import type { FormState } from "@/app/actions/auth";
 import type { PlanAllocation } from "@/lib/types";
 
-export type AllocationAsset = { id: number; name: string; color: string; categoryId: number; category: string; archived: boolean };
+/** An asset to send money to; `value` is what it is worth now (0 when archived: it is out of the mix). */
+export type AllocationAsset = { id: number; name: string; color: string; categoryId: number; category: string; archived: boolean; value: number };
+/** A category, with the share of the total aimed for on the Allocation page (0 to 1), or null. */
+export type AllocationCategory = { id: number; name: string; color: string; target: number | null };
 
 type Row = { key: number; target: string; mode: "amount" | "percent"; value: string };
 
@@ -20,16 +24,20 @@ const blank = (): Row => ({ key: ++next, target: "", mode: "amount", value: "" }
  * Where an income plan's money is meant to go: each row sends a fixed amount, or a share of the total, to one asset.
  * What no row takes is what's left. Only a plan: nothing is moved between assets.
  */
-export default function IncomeAllocation({ planId, total, payments, assets, allocations, currency }: {
+export default function IncomeAllocation({ planId, total, payments, assets, categories, allocations, defaultAccountId, currency }: {
   planId: number;
   /** The plan's total income: what the rows share out. */
   total: number;
   /** How many payments the income comes in, when it is one item paid several times (a salary); otherwise null. */
   payments: number | null;
   assets: AllocationAsset[];
+  categories: AllocationCategory[];
   allocations: PlanAllocation[];
+  /** The asset that gets what's left. */
+  defaultAccountId: number | null;
   currency: string;
 }) {
+  const [fallback, setFallback] = useState(defaultAccountId ? String(defaultAccountId) : "");
   const [rows, setRows] = useState<Row[]>(() =>
     allocations.length
       ? allocations.map((a) => ({ key: ++next, target: String(a.accountId), mode: a.mode, value: plainNumber(a.value) }))
@@ -55,8 +63,25 @@ export default function IncomeAllocation({ planId, total, payments, assets, allo
   const left = total - planned;
   const segments = rows.map((r) => ({ key: r.key, value: amountOf(r), color: byId.get(r.target)?.color ?? "var(--ink-3)", name: byId.get(r.target)?.name ?? "No asset yet" })).filter((s) => s.value > 0);
   const scale = Math.max(total, planned) || 1;
-  const groups = groupBy(assets, (a) => a.categoryId);
   const each = (n: number) => (payments ? ` · ${money(n / payments, currency)} each payment` : "");
+
+  // The mix after: each asset's value now plus what this plan sends it, what's left going to the default asset.
+  const added = new Map<string, number>();
+  const add = (id: string, n: number) => { if (id && byId.has(id) && n > 0) added.set(id, (added.get(id) ?? 0) + n); };
+  for (const r of rows) add(r.target, amountOf(r));
+  if (left > 0) add(fallback, left);
+  const nowTotal = assets.reduce((s, a) => s + a.value, 0);
+  const afterTotal = nowTotal + [...added.values()].reduce((s, n) => s + n, 0);
+  const share = (n: number, of: number) => (of > 0 ? n / of : 0);
+  const p = (x: number) => `${(Math.round(x * 1000) / 10).toFixed(1)}%`;
+  const mix = categories
+    .map((c) => {
+      const mine = assets.filter((a) => a.categoryId === c.id);
+      const now = mine.reduce((s, a) => s + a.value, 0);
+      const after = now + mine.reduce((s, a) => s + (added.get(String(a.id)) ?? 0), 0);
+      return { ...c, now: share(now, nowTotal), after: share(after, afterTotal), gap: c.target === null ? null : c.target * afterTotal - after };
+    })
+    .filter((c) => c.now > 0 || c.after > 0 || (c.target ?? 0) > 0);
 
   return (
     <form action={action} className="card space-y-4 p-5 sm:p-6">
@@ -95,18 +120,8 @@ export default function IncomeAllocation({ planId, total, payments, assets, allo
                 <li key={r.key} className="rounded-2xl border border-line p-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="size-2.5 shrink-0 rounded-full" style={{ background: asset?.color ?? "var(--line)" }} />
-                    <select name="target" value={r.target} onChange={(e) => edit(r.key, { target: e.target.value })}
-                      aria-label={`Asset for row ${i + 1}`} className="field min-w-0 flex-1 basis-48">
-                      <option value="">Pick an asset…</option>
-                      {groups.map(({ key, items }) => {
-                        const shown = items.filter((a) => !a.archived || String(a.id) === r.target);
-                        return shown.length > 0 && (
-                          <optgroup key={key} label={items[0].category}>
-                            {shown.map((a) => <option key={a.id} value={a.id}>{a.name}{a.archived ? " (archived)" : ""}</option>)}
-                          </optgroup>
-                        );
-                      })}
-                    </select>
+                    <AssetSelect name="target" value={r.target} assets={assets} empty="Pick an asset…" label={`Asset for row ${i + 1}`}
+                      onChange={(v) => edit(r.key, { target: v })} />
                     <div className="flex flex-1 basis-40 items-center gap-2">
                       <NumberInput name="value" value={r.value} onValueChange={(v) => edit(r.key, { value: v })} placeholder="0"
                         aria-label={`${r.mode === "percent" ? "Share" : "Amount"} for row ${i + 1}`} className="field min-w-0 flex-1 text-right" />
@@ -135,6 +150,12 @@ export default function IncomeAllocation({ planId, total, payments, assets, allo
                     <p className="num mt-1.5 pl-4 text-xs text-ink-3">
                       {r.mode === "percent" ? money(amount, currency) : `${Math.round((amount / total) * 1000) / 10}% of the income`}
                       {each(amount)}
+                      {asset && (
+                        <span className="block sm:inline">
+                          <span className="hidden sm:inline"> · </span>
+                          {asset.name}: <span className="font-semibold text-ink-2">{p(share(asset.value, nowTotal))} → {p(share(asset.value + (added.get(r.target) ?? 0), afterTotal))}</span> of your assets
+                        </span>
+                      )}
                     </p>
                   )}
                 </li>
@@ -142,6 +163,66 @@ export default function IncomeAllocation({ planId, total, payments, assets, allo
             })}
           </ul>
           <button type="button" onClick={() => { setSaved(false); setRows((rs) => [...rs, blank()]); }} className="btn btn-quiet">+ Add a target</button>
+
+          <div className="space-y-1.5 rounded-2xl bg-surface-2 p-3">
+            <label className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="font-semibold">What&apos;s left goes to</span>
+              <AssetSelect name="default" value={fallback} assets={assets} empty="Pick a default asset…" label="Asset for what's left"
+                onChange={(v) => { setSaved(false); setFallback(v); }} />
+            </label>
+            {left > 0 && !fallback ? (
+              <p className="text-xs font-semibold text-miss-text">Pick where the {money(left, currency)} left should go. Until then it isn&apos;t counted in the mix below.</p>
+            ) : left > 0 ? (
+              <p className="num text-xs text-ink-3">
+                {money(left, currency)}{each(left)} goes to {byId.get(fallback)?.name}: {p(share(byId.get(fallback)?.value ?? 0, nowTotal))} → {p(share((byId.get(fallback)?.value ?? 0) + (added.get(fallback) ?? 0), afterTotal))} of your assets.
+              </p>
+            ) : (
+              <p className="text-xs text-ink-3">Any income no row takes goes here, now or when the rows change.</p>
+            )}
+          </div>
+
+          {mix.length > 0 && (
+            <div>
+              <h3 className="text-sm font-bold">Your mix after this income</h3>
+              <p className="mb-2 text-xs text-ink-3">
+                Share of all your assets ({money(nowTotal, currency)} now, {money(afterTotal, currency)} after), by category, against the targets set on the Allocation page. It changes as you type.
+              </p>
+              <ul className="divide-y divide-line rounded-2xl border border-line">
+                {mix.map((c) => {
+                  const off = (x: number) => (c.target === null ? 0 : Math.abs(x - c.target));
+                  const moved = Math.abs(c.after - c.now) > 0.0005;
+                  const better = c.target !== null && moved && off(c.after) < off(c.now);
+                  const worse = c.target !== null && moved && off(c.after) > off(c.now) && off(c.after) > ON_TARGET;
+                  const onTarget = c.target !== null && off(c.after) <= ON_TARGET;
+                  return (
+                    <li key={c.id} className="space-y-1.5 px-3 py-2.5">
+                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
+                        <span className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
+                          <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
+                          <span className="truncate">{c.name}</span>
+                        </span>
+                        <span className="num">
+                          <span className="text-ink-3">{p(c.now)} → </span>
+                          <span className={`font-bold ${better || onTarget ? "text-go-text" : worse ? "text-miss-text" : ""}`}>{p(c.after)}</span>
+                          {c.target !== null && <span className="text-ink-3"> · target {p(c.target)}</span>}
+                        </span>
+                      </div>
+                      <div className="relative h-2 rounded-full bg-surface-2">
+                        <span className="absolute inset-y-0 left-0 rounded-full opacity-35" style={{ width: `${Math.min(c.now, 1) * 100}%`, background: c.color }} />
+                        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(c.after, 1) * 100}%`, background: c.color, opacity: 0.9 }} />
+                        {c.target !== null && <span className="absolute -inset-y-1 w-0.5 rounded bg-ink" style={{ left: `${Math.min(c.target, 1) * 100}%` }} title={`Target ${p(c.target)}`} />}
+                      </div>
+                      {c.gap !== null && Math.abs(c.after - c.target!) > ON_TARGET && (
+                        <p className="num text-xs text-ink-3">
+                          {c.gap > 0 ? `${money(c.gap, currency)} more would bring it to target` : `${money(-c.gap, currency)} over target`}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </>
       )}
 
@@ -163,5 +244,24 @@ function Figure({ label, value, hint, cls = "" }: { label: string; value: string
       <p className={`num text-lg font-bold ${cls}`}>{value}</p>
       {hint && <p className={`num text-xs ${cls || "text-ink-3"}`}>{hint}</p>}
     </div>
+  );
+}
+
+/** A dropdown of the assets, grouped by category. Archived ones are only listed when already picked. */
+function AssetSelect({ name, value, assets, empty, label, onChange }: {
+  name: string; value: string; assets: AllocationAsset[]; empty: string; label: string; onChange: (v: string) => void;
+}) {
+  return (
+    <select name={name} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="field min-w-0 flex-1 basis-48">
+      <option value="">{empty}</option>
+      {groupBy(assets, (a) => a.categoryId).map(({ key, items }) => {
+        const shown = items.filter((a) => !a.archived || String(a.id) === value);
+        return shown.length > 0 && (
+          <optgroup key={key} label={items[0].category}>
+            {shown.map((a) => <option key={a.id} value={a.id}>{a.name}{a.archived ? " (archived)" : ""}</option>)}
+          </optgroup>
+        );
+      })}
+    </select>
   );
 }

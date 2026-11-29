@@ -154,6 +154,8 @@ export type Plan = {
   notes: string | null;
   /** Put aside: kept, but off the Plans page and out of the forecast. */
   archived: boolean;
+  /** Income plans: the asset that gets whatever "Where it goes" leaves over; null when not picked. */
+  defaultAccountId: number | null;
 };
 
 export const FREQUENCIES = [

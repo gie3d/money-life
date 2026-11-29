@@ -153,16 +153,17 @@ export async function listPrices(userId: number, accountId?: number, fiat = fals
 const toPlan = (r: Record<string, unknown>): Plan => ({
   id: Number(r.id), kind: r.kind as Plan["kind"], name: r.name as string, monthlySaving: Number(r.monthly_saving), notes: (r.notes as string | null) ?? null,
   archived: r.archived as boolean,
+  defaultAccountId: r.default_account_id == null ? null : Number(r.default_account_id),
 });
 
 export async function listPlans(userId: number): Promise<Plan[]> {
-  const { rows } = await pool.query("SELECT id, kind, name, monthly_saving, notes, archived FROM plans WHERE user_id = $1 ORDER BY created_at, id", [userId]);
+  const { rows } = await pool.query("SELECT id, kind, name, monthly_saving, notes, archived, default_account_id FROM plans WHERE user_id = $1 ORDER BY created_at, id", [userId]);
   const fx = await btcFx(userId);
   return rows.map(toPlan).map((p) => (fx ? { ...p, monthlySaving: fx.now(p.monthlySaving) } : p));
 }
 
 export async function getPlan(userId: number, id: number): Promise<Plan | null> {
-  const { rows } = await pool.query("SELECT id, kind, name, monthly_saving, notes, archived FROM plans WHERE id = $1 AND user_id = $2", [id, userId]);
+  const { rows } = await pool.query("SELECT id, kind, name, monthly_saving, notes, archived, default_account_id FROM plans WHERE id = $1 AND user_id = $2", [id, userId]);
   const fx = await btcFx(userId);
   const plan = rows[0] ? toPlan(rows[0]) : null;
   return plan && fx ? { ...plan, monthlySaving: fx.now(plan.monthlySaving) } : plan;

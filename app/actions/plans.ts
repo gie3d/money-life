@@ -178,11 +178,17 @@ export async function setPlanAllocations(planId: number, _: FormState, form: For
     rows.push({ accountId, mode, value });
   }
   if (rows.length > 100) return { error: "Up to 100 targets." };
+  const fallback = form.get("default") ? Number(form.get("default")) : null;
+  if (fallback !== null && !Number.isInteger(fallback)) return { error: "Pick the asset for what's left." };
 
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     await client.query("DELETE FROM plan_allocations WHERE plan_id = $1", [planId]);
+    await client.query(
+      "UPDATE plans SET default_account_id = (SELECT id FROM accounts WHERE id = $3 AND user_id = $2) WHERE id = $1 AND user_id = $2",
+      [planId, user.id, fallback],
+    );
     for (const [i, r] of rows.entries()) {
       await client.query(
         "INSERT INTO plan_allocations (plan_id, account_id, mode, value, position) SELECT $1, id, $3, $4, $5 FROM accounts WHERE id = $2 AND user_id = $6",

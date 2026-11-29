@@ -12,6 +12,11 @@ in `package.json` to match. Under each `###` section, add an `*Open:*` line link
   share (**%**) of the plan's total income. Switching between amount and % keeps the same money.
 - It shows what's **planned** and what's **left** (or **over by**, in red), with a bar of where it all goes. For a
   recurring income like a salary, it also shows the amount for each payment.
+- **What's left goes to** picks a default asset for the income no row takes. Until one is picked, the leftover is
+  flagged and left out of the mix.
+- While you type, each row shows that asset's share of all your assets **now → after**, and **Your mix after this
+  income** shows every category's share now → after against its target from the Allocation page: green when it
+  moves towards the target, red when it moves away, and how much more would bring it to target.
 - It is only a plan: nothing is moved between your assets.
 
 ## [1.9.0] - 2026-11-24

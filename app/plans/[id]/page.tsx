@@ -3,7 +3,7 @@ import Breadcrumb from "@/components/Breadcrumb";
 import ConfirmDelete from "@/components/ConfirmDelete";
 import EditPlanItem from "@/components/EditPlanItem";
 import FundingForm from "@/components/FundingForm";
-import IncomeAllocation, { type AllocationAsset } from "@/components/IncomeAllocation";
+import IncomeAllocation, { type AllocationAsset, type AllocationCategory } from "@/components/IncomeAllocation";
 import PlanChart from "@/components/PlanChart";
 import PlanItemForm from "@/components/PlanItemForm";
 import PlanSettings from "@/components/PlanSettings";
@@ -37,10 +37,14 @@ export default async function PlanPage({ params }: PageProps<"/plans/[id]">) {
   ]);
   if (plan.kind === "income") {
     const [allocations, everyAccount] = await Promise.all([listPlanAllocations(user.id, plan.id), listAccounts(user.id, true)]);
+    // What each asset is worth now, archived ones left out as on the Allocation page, to show the mix after.
+    const worth = new Map(holdings(accounts, entries, trades, prices).map((h) => [h.account.id, h.value]));
     const targets = sortByCategory(everyAccount, (a) => a.categoryId, categories).map((a) => ({
       id: a.id, name: a.name, color: a.categoryColor, categoryId: a.categoryId, category: a.categoryName, archived: a.archived,
+      value: a.archived ? 0 : worth.get(a.id) ?? 0,
     }));
-    return <IncomePlan plan={plan} items={items} currency={cur} allocation={{ allocations, targets }} />;
+    const mix = categories.map((c) => ({ id: c.id, name: c.name, color: c.color, target: c.target }));
+    return <IncomePlan plan={plan} items={items} currency={cur} allocation={{ allocations, targets, categories: mix }} />;
   }
   const held = holdings(accounts, entries, trades, prices);
   const chosen = new Set(funding.get(plan.id) ?? []);
@@ -213,7 +217,7 @@ function Figure({ label, value, hint, cls = "" }: { label: string; value: string
 
 /** An income plan: money coming in (a salary, a bonus), with no funds or schedule to cover. */
 function IncomePlan({ plan, items, currency: cur, allocation }: {
-  plan: Plan; items: PlanItem[]; currency: string; allocation: { allocations: PlanAllocation[]; targets: AllocationAsset[] };
+  plan: Plan; items: PlanItem[]; currency: string; allocation: { allocations: PlanAllocation[]; targets: AllocationAsset[]; categories: AllocationCategory[] };
 }) {
   const today = new Date().toISOString().slice(0, 10);
   const all = incomePayments(items);
@@ -292,7 +296,7 @@ function IncomePlan({ plan, items, currency: cur, allocation }: {
       )}
 
       <IncomeAllocation planId={plan.id} total={total} payments={items.length === 1 && items[0].occurrences > 1 ? items[0].occurrences : null}
-        assets={allocation.targets} allocations={allocation.allocations} currency={cur} />
+        assets={allocation.targets} categories={allocation.categories} allocations={allocation.allocations} defaultAccountId={plan.defaultAccountId} currency={cur} />
 
       <PlanSettings plan={plan} currency={cur} />
 
