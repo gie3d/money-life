@@ -78,7 +78,7 @@ export default async function PlanPage({ params }: PageProps<"/plans/[id]">) {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
-      <Breadcrumb items={[{ label: "Plans", href: "/plans" }, ...(plan.archived ? [{ label: "All plans", href: "/plans/all" }] : []), { label: plan.name }]} />
+      <Breadcrumb items={[{ label: "Plan – Spending", href: "/plans" }, ...(plan.archived ? [{ label: "All plans", href: "/plans/all" }] : []), { label: plan.name }]} />
       <h1 className="text-3xl">{plan.name}{plan.archived && <span className="ml-3 align-middle text-sm font-semibold text-ink-3">archived</span>}</h1>
       {plan.archived && (
         <p className="rounded-xl bg-surface-2 px-4 py-2.5 text-sm text-ink-2">
@@ -242,7 +242,7 @@ function IncomePlan({ plan, items, currency: cur, allocation }: {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
-      <Breadcrumb items={[{ label: "Plans", href: "/plans?tab=income" }, ...(plan.archived ? [{ label: "All plans", href: "/plans/all" }] : []), { label: plan.name }]} />
+      <Breadcrumb items={[{ label: "Plan – Income", href: "/plans?tab=income" }, ...(plan.archived ? [{ label: "All plans", href: "/plans/all" }] : []), { label: plan.name }]} />
       <h1 className="text-3xl">{plan.name}{plan.archived && <span className="ml-3 align-middle text-sm font-semibold text-ink-3">archived</span>}</h1>
       {plan.archived && (
         <p className="rounded-xl bg-surface-2 px-4 py-2.5 text-sm text-ink-2">

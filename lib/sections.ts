@@ -33,7 +33,8 @@ export const SECTIONS: { id: SectionId; href: string; label: string; pages: SubP
     label: "Future",
     pages: [
       { href: "/goals", label: "Goals", hint: "Saving toward a target" },
-      { href: "/plans", label: "Plans", hint: "Paying for something" },
+      { href: "/plans?tab=income", label: "Plan – Income", hint: "Money coming in" },
+      { href: "/plans", label: "Plan – Spending", hint: "Paying for something" },
       { href: "/bills", label: "Bills", hint: "Paying every month" },
       { href: "/tax", label: "ภาษี", hint: "ภาษีเงินได้ รายปี" },
     ],

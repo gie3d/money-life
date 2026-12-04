@@ -69,9 +69,9 @@ export async function setPlanArchived(planId: number, archived: boolean) {
 
 export async function deletePlan(planId: number) {
   const user = await requireEditable();
-  await pool.query("DELETE FROM plans WHERE id = $1 AND user_id = $2", [planId, user.id]);
+  const { rows } = await pool.query("DELETE FROM plans WHERE id = $1 AND user_id = $2 RETURNING kind", [planId, user.id]);
   revalidatePath("/", "layout");
-  redirect("/plans");
+  redirect(rows[0]?.kind === "income" ? "/plans?tab=income" : "/plans");
 }
 
 type ItemInput = { kind: PlanItemKind; name: string; amount: number; frequency: Frequency; startDate: string; occurrences: number };

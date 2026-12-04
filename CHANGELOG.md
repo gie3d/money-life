@@ -13,6 +13,12 @@ in `package.json` to match. Under each `###` section, add an `*Open:*` line link
 - It shows for each asset; category, liquidity and total rows show "—", since units of different assets don't add up.
 - The calendar years are now one **Year** dropdown beside the range pills instead of a pill per year.
 
+### Income and spending plans as their own tabs
+*Open:* [Plan – Income](/plans?tab=income) · [Plan – Spending](/plans)
+- Under Future, **Plan – Income** and **Plan – Spending** are now tabs of their own beside Goals, Bills and ภาษี,
+  instead of an Income / Expense switch inside Plans. A plan's page links back to the tab it belongs to, and
+  deleting a plan takes you back there too.
+
 ## [1.11.0] - 2026-11-29
 
 ### Profit against cost on Performance

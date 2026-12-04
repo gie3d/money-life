@@ -47,10 +47,10 @@ export default async function PlansPage({ searchParams }: PageProps<"/plans">) {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
-      <SectionTabs section="future" current="/plans" />
+      <SectionTabs section="future" current={tab === "income" ? "/plans?tab=income" : "/plans"} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl">Plans</h1>
+          <h1 className="text-3xl">{tab === "income" ? "Plan – Income" : "Plan – Spending"}</h1>
           <p className="text-sm text-ink-3">
             {tab === "income"
               ? "Money you expect to come in, like a salary or a bonus. It is added to where your total is heading on Home."
@@ -63,14 +63,6 @@ export default async function PlansPage({ searchParams }: PageProps<"/plans">) {
           </Link>
         )}
       </div>
-      <nav aria-label="Kind of plan" className="inline-flex rounded-full bg-surface-2 p-0.5 text-sm font-semibold">
-        {([["income", "Income"], ["expense", "Expense"]] as const).map(([id, label]) => (
-          <Link key={id} href={id === "expense" ? "/plans" : "/plans?tab=income"} aria-current={id === tab ? "true" : undefined}
-            className={`rounded-full px-4 py-1.5 ${id === tab ? "bg-surface text-ink shadow-sm" : "text-ink-3 hover:text-ink"}`}>
-            {label}
-          </Link>
-        ))}
-      </nav>
 
       {tab === "income" ? (
         <IncomeTab plans={active} items={items} currency={cur} today={today} archivedCount={archivedCount} />

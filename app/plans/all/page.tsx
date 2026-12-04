@@ -50,7 +50,7 @@ export default async function AllPlansPage() {
                   return (
                     <tr key={plan.id} className={plan.archived ? "text-ink-3" : ""}>
                       <td className="py-2.5 pl-4 font-semibold sm:pl-6"><Link href={`/plans/${plan.id}`} className="hover:underline">{plan.name}</Link></td>
-                      <td className="py-2.5">{plan.kind === "income" ? "Income" : "Expense"}</td>
+                      <td className="py-2.5">{plan.kind === "income" ? "Income" : "Spending"}</td>
                       <td className="py-2.5">
                         <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${plan.archived ? "bg-surface-2" : "bg-go-soft text-go-text"}`}>{plan.archived ? "Archived" : "Active"}</span>
                       </td>
