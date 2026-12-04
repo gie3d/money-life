@@ -182,6 +182,8 @@ export type PlanItem = {
   startDate: string;
   /** How many payments, counting the first. Always 1 for a one-time cost. */
   occurrences: number;
+  /** Ticked off: an income that has been received. */
+  done: boolean;
 };
 
 /** Where part of an income plan's money is meant to go: a fixed amount, or a percentage of the plan's total income. */
@@ -193,6 +195,8 @@ export type PlanAllocation = {
   targetPlanId: number | null;
   mode: "amount" | "percent";
   value: number;
+  /** Ticked off: the money has been sent there. */
+  done: boolean;
 };
 
 /** A regular bill. Payments fall every `everyMonths` months from `firstDue`, until `endDate` if set. */

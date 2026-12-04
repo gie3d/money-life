@@ -7,6 +7,8 @@ import IncomeAllocation, { type AllocationAsset, type AllocationCategory, type A
 import PlanChart from "@/components/PlanChart";
 import PlanItemForm from "@/components/PlanItemForm";
 import PlanSettings from "@/components/PlanSettings";
+import PlanTitle from "@/components/PlanTitle";
+import ItemDone from "@/components/ItemDone";
 import Markdown from "@/components/Markdown";
 import NotesEditor from "@/components/NotesEditor";
 import { deletePlan, deletePlanItem, setPlanArchived, updatePlanNotes } from "@/app/actions/plans";
@@ -79,7 +81,7 @@ export default async function PlanPage({ params }: PageProps<"/plans/[id]">) {
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
       <Breadcrumb items={[{ label: "Plan – Spending", href: "/plans" }, ...(plan.archived ? [{ label: "All plans", href: "/plans/all" }] : []), { label: plan.name }]} />
-      <h1 className="text-3xl">{plan.name}{plan.archived && <span className="ml-3 align-middle text-sm font-semibold text-ink-3">archived</span>}</h1>
+      <PlanTitle planId={plan.id} name={plan.name} archived={plan.archived} />
       {plan.archived && (
         <p className="rounded-xl bg-surface-2 px-4 py-2.5 text-sm text-ink-2">
           This plan is archived: it&apos;s kept, but not shown on the Plans page or counted in the forecast on Home.
@@ -243,7 +245,7 @@ function IncomePlan({ plan, items, currency: cur, allocation }: {
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
       <Breadcrumb items={[{ label: "Plan – Income", href: "/plans?tab=income" }, ...(plan.archived ? [{ label: "All plans", href: "/plans/all" }] : []), { label: plan.name }]} />
-      <h1 className="text-3xl">{plan.name}{plan.archived && <span className="ml-3 align-middle text-sm font-semibold text-ink-3">archived</span>}</h1>
+      <PlanTitle planId={plan.id} name={plan.name} archived={plan.archived} />
       {plan.archived && (
         <p className="rounded-xl bg-surface-2 px-4 py-2.5 text-sm text-ink-2">
           This plan is archived: it&apos;s kept, but not shown on the Plans page or counted in the forecast on Home.
@@ -278,10 +280,12 @@ function IncomePlan({ plan, items, currency: cur, allocation }: {
         <section className="card divide-y divide-line">
           <h2 className="p-4 text-lg sm:px-6">Income</h2>
           {items.map((it) => (
-            <div key={it.id} className="flex items-center gap-3 px-4 py-3 sm:px-6">
+            <div key={it.id} className={`flex items-center gap-3 px-4 py-3 sm:px-6 ${it.done ? "bg-surface-2" : ""}`}>
+              <ItemDone itemId={it.id} done={it.done} label={`${it.name} received`} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{it.name}</p>
                 <p className="text-xs text-ink-3">
+                  {it.done && <span className="font-semibold text-go-text">Received · </span>}
                   {it.frequency === "once"
                     ? `One-time · ${day(it.startDate)}`
                     : `Recurring, ${it.frequency === "yearly" ? "every year" : "every month"} · ${it.occurrences} payments from ${day(it.startDate)}`}
@@ -308,8 +312,6 @@ function IncomePlan({ plan, items, currency: cur, allocation }: {
 
       <IncomeAllocation planId={plan.id} total={total} payments={items.length === 1 && items[0].occurrences > 1 ? items[0].occurrences : null}
         assets={allocation.targets} categories={allocation.categories} plans={allocation.spending} allocations={allocation.allocations} defaultAccountId={plan.defaultAccountId} currency={cur} />
-
-      <PlanSettings plan={plan} currency={cur} />
 
       <div className="flex flex-wrap gap-2">
         <form action={setPlanArchived.bind(null, plan.id, !plan.archived)}>

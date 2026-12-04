@@ -172,7 +172,7 @@ export async function getPlan(userId: number, id: number): Promise<Plan | null> 
 /** The costs of one plan, or of all the user's plans. */
 export async function listPlanItems(userId: number, planId?: number): Promise<PlanItem[]> {
   const { rows } = await pool.query(
-    `SELECT i.id, i.plan_id, i.kind, i.name, i.amount, i.frequency, i.start_date::text AS start_date, i.occurrences
+    `SELECT i.id, i.plan_id, i.kind, i.name, i.amount, i.frequency, i.start_date::text AS start_date, i.occurrences, i.done
      FROM plan_items i JOIN plans p ON p.id = i.plan_id
      WHERE p.user_id = $1 ${planId ? "AND p.id = $2" : ""} ORDER BY i.start_date, i.id`,
     planId ? [userId, planId] : [userId],
@@ -187,13 +187,14 @@ export async function listPlanItems(userId: number, planId?: number): Promise<Pl
     frequency: r.frequency as Frequency,
     startDate: r.start_date as string,
     occurrences: Number(r.occurrences),
+    done: Boolean(r.done),
   }));
 }
 
 /** Where an income plan's money is meant to go, in the order the user listed it. */
 export async function listPlanAllocations(userId: number, planId: number): Promise<PlanAllocation[]> {
   const { rows } = await pool.query(
-    `SELECT a.id, a.account_id, a.target_plan_id, a.mode, a.value FROM plan_allocations a JOIN plans p ON p.id = a.plan_id
+    `SELECT a.id, a.account_id, a.target_plan_id, a.mode, a.value, a.done FROM plan_allocations a JOIN plans p ON p.id = a.plan_id
      WHERE p.user_id = $1 AND p.id = $2 ORDER BY a.position, a.id`,
     [userId, planId],
   );
@@ -202,7 +203,7 @@ export async function listPlanAllocations(userId: number, planId: number): Promi
     const mode = r.mode as PlanAllocation["mode"];
     const value = Number(r.value);
     return {
-      id: Number(r.id), accountId: r.account_id == null ? null : Number(r.account_id), targetPlanId: r.target_plan_id == null ? null : Number(r.target_plan_id), mode, value: fx && mode === "amount" ? fx.now(value) : value };
+      id: Number(r.id), accountId: r.account_id == null ? null : Number(r.account_id), targetPlanId: r.target_plan_id == null ? null : Number(r.target_plan_id), mode, value: fx && mode === "amount" ? fx.now(value) : value, done: Boolean(r.done) };
   });
 }
 

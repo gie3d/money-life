@@ -13,6 +13,14 @@ in `package.json` to match. Under each `###` section, add an `*Open:*` line link
 - It shows for each asset; category, liquidity and total rows show "—", since units of different assets don't add up.
 - The calendar years are now one **Year** dropdown beside the range pills instead of a pill per year.
 
+### Tick off income and where it goes
+*Open:* [Plan – Income](/plans?tab=income)
+- On an income plan, each income has a tick box in front of it: tick it once the money has been received. It saves
+  as soon as you tick it.
+- Each row of **Where it goes** has a tick box too: tick it once you've sent that money there, then **Save plan**.
+- To rename a plan, use the pencil beside its title. The **Plan settings** box is gone from income plans, and a
+  spending plan's box now only holds its monthly saving, so there are no longer two save buttons one after the other.
+
 ### Cost per unit and profit on cost on Assets
 *Open:* [Assets](/accounts)
 - Each investment on the Assets page shows how many units you hold and what one unit cost you on average, fees
