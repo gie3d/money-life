@@ -13,6 +13,13 @@ in `package.json` to match. Under each `###` section, add an `*Open:*` line link
 - It shows for each asset; category, liquidity and total rows show "—", since units of different assets don't add up.
 - The calendar years are now one **Year** dropdown beside the range pills instead of a pill per year.
 
+### Cost per unit and profit on cost on Assets
+*Open:* [Assets](/accounts)
+- Each investment on the Assets page shows how many units you hold and what one unit cost you on average, fees
+  included (for example, what you paid for 1 BTC).
+- Under its value, each investment and each category with investments shows the profit or loss against what it
+  cost, with the percentage: green for a profit, red for a loss.
+
 ### Income and spending plans as their own tabs
 *Open:* [Plan – Income](/plans?tab=income) · [Plan – Spending](/plans)
 - Under Future, **Plan – Income** and **Plan – Spending** are now tabs of their own beside Goals, Bills and ภาษี,
