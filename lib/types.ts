@@ -36,6 +36,8 @@ export type Entry = {
   contribution: number;
   /** Cost of what is held on that date; set for investments, absent for a plain balance. */
   cost?: number;
+  /** Units held on that date; set for investments, absent for a plain balance. */
+  units?: number;
   note: string | null;
 };
 

@@ -4,7 +4,7 @@ import SectionTabs from "@/components/SectionTabs";
 import ChartToggle from "@/components/ChartToggle";
 import NetWorthChart from "@/components/NetWorthChart";
 import { listAccounts, listCategories, listEntries, listPrices, listTrades } from "@/lib/data";
-import { day, money, pct, signedMoney, tone } from "@/lib/format";
+import { day, money, pct, signedMoney, tone, unitPrice } from "@/lib/format";
 import { colorFor } from "@/lib/palette";
 import { accountPerformance, chartYears, extendTo, netWorthSeries, periodStart, PERIODS, totalPerformance, type Performance, type Period } from "@/lib/performance";
 import { accountEntries, holdings, type Holding } from "@/lib/portfolio";
@@ -157,7 +157,7 @@ export default async function PerformancePage({ searchParams }: PageProps<"/perf
             </nav>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[52rem] text-sm">
+            <table className="w-full min-w-[58rem] text-sm">
               <thead>
                 <tr className="eyebrow border-y border-line text-left">
                   <th className="w-10 py-2 pl-4 sm:pl-6">{toggle(invs, "Show all investments in the charts")}</th>
@@ -166,6 +166,7 @@ export default async function PerformancePage({ searchParams }: PageProps<"/perf
                   <th className="py-2 text-right">Net in / out</th>
                   <th className="py-2 text-right">Value at end</th>
                   <th className="py-2 text-right">Cost</th>
+                  <th className="py-2 text-right" title="Cost divided by the units held at the end of the period">Cost / unit<span className="block text-[0.65rem] font-normal normal-case tracking-normal text-ink-3">average buy price</span></th>
                   <th className="py-2 text-right" title="Value at end minus cost">Profit / loss<span className="block text-[0.65rem] font-normal normal-case tracking-normal text-ink-3">end − cost</span></th>
                   <th className="py-2 pr-4 text-right sm:pr-6" title="Value at end minus value at start minus net in / out; below it, the return">Gain<span className="block text-[0.65rem] font-normal normal-case tracking-normal text-ink-3">end − start − in / out</span></th>
                 </tr>
@@ -223,6 +224,7 @@ export default async function PerformancePage({ searchParams }: PageProps<"/perf
                   <td className="num py-3 text-right">{signedMoney(perf.contributions, cur)}</td>
                   <td className="num py-3 text-right">{money(perf.end, cur)}</td>
                   <td className="num py-3 text-right">{money(perf.cost, cur)}</td>
+                  <td className="num py-3 text-right text-ink-3">—</td>
                   <ProfitCell p={perf} cur={cur} py="py-3" />
                   <GainCell p={perf} cur={cur} py="py-3" />
                 </tr>
@@ -236,6 +238,7 @@ export default async function PerformancePage({ searchParams }: PageProps<"/perf
               <li><span className="font-semibold text-ink-2">Net in / out</span>: what you bought minus what you got from sales during the period. Negative means you took money out.</li>
               <li><span className="font-semibold text-ink-2">Value at end</span>: what it was worth at the end of the period, at the last price known by then.</li>
               <li><span className="font-semibold text-ink-2">Cost</span>: what the units you still held at the end of the period cost you, fees included, whenever you bought them. For a past year, that&apos;s the holding on 31 December.</li>
+              <li><span className="font-semibold text-ink-2">Cost / unit</span>: what one unit cost you on average (cost divided by the units you held at the end of the period, fees included), e.g. what you paid for 1 BTC. Shown per asset only, since units of different assets don&apos;t add up.</li>
               <li><span className="font-semibold text-ink-2">Profit / loss</span>: value at end minus cost, and that as a percentage of cost. It&apos;s the gap above the dashed line in the chart on the period&apos;s last day, so it counts growth from before the period too. Profit already taken by selling isn&apos;t included.</li>
               <li><span className="font-semibold text-ink-2">Gain</span>: how much it grew by itself: value at end, minus value at start, minus net in / out. Buying or selling doesn&apos;t count as gain or loss. The percentage under it is the return: gain as a percentage of the money that was invested, counting money added or taken out partway through only for the time it was in. A row with no value at the start shows &ldquo;—&rdquo;.</li>
             </ul>
@@ -263,6 +266,7 @@ function PerfCells({ p, cur, strong = false }: { p: Performance; cur: string; st
       <td className={`num ${py} text-right`}>{signedMoney(p.contributions, cur)}</td>
       <td className={`num ${py} text-right ${strong ? "font-semibold" : ""}`}>{money(p.end, cur)}</td>
       <td className={`num ${py} text-right`}>{money(p.cost, cur)}</td>
+      <td className={`num ${py} text-right ${p.units ? "" : "text-ink-3"}`}>{p.units ? unitPrice(p.cost / p.units, cur) : "—"}</td>
       <ProfitCell p={p} cur={cur} py={py} strong={strong} />
       <GainCell p={p} cur={cur} py={py} strong={strong} />
     </>

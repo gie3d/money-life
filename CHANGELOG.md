@@ -4,6 +4,14 @@ Newest first. This file is shown in the app at `/releases` (the "Release notes" 
 `## [version] - date` headings as they are. When you ship a change, add a new version at the top and bump `version`
 in `package.json` to match. Under each `###` section, add an `*Open:*` line linking to the page it changed.
 
+## [1.12.0] - 2026-12-04
+
+### Cost per unit on Performance
+*Open:* [Performance](/performance)
+- The Performance table has a **Cost / unit** column: what one unit cost you on average, fees included (for
+  example, what you paid for 1 BTC). It is the cost divided by the units you held at the end of the period.
+- It shows for each asset; category, liquidity and total rows show "—", since units of different assets don't add up.
+
 ## [1.11.0] - 2026-11-29
 
 ### Profit against cost on Performance
