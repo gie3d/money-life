@@ -176,7 +176,7 @@ export function investmentEntries(accountId: number, trades: Trade[], prices: Pr
       .filter((t) => t.date === date)
       .reduce((s, t) => s + (t.side === "buy" ? 1 : -1) * tradeCash(t), 0);
     const held = replay(upTo);
-    out.push({ id: 0, accountId, date, value: held.quantity * price.price, contribution: flow, cost: held.cost, note: null });
+    out.push({ id: 0, accountId, date, value: held.quantity * price.price, contribution: flow, cost: held.cost, units: held.quantity, note: null });
   }
   return out;
 }

@@ -33,20 +33,29 @@ export async function createPlan(_: FormState, form: FormData): Promise<FormStat
   redirect(`/plans/${rows[0].id}`);
 }
 
-export async function updatePlan(planId: number, _: FormState, form: FormData): Promise<FormState> {
+/** Renames a plan, from the pencil beside its title. */
+export async function renamePlan(planId: number, _: FormState, form: FormData): Promise<FormState> {
   const user = await requireEditable();
   const name = String(form.get("name") ?? "").trim();
   if (!name || name.length > 80) return { error: "Use a name of 1 to 80 characters." };
-  // An income plan has no monthly saving; its form only sends the name.
-  if (!form.has("saving")) {
-    await pool.query("UPDATE plans SET name = $3 WHERE id = $1 AND user_id = $2", [planId, user.id, name]);
-    revalidatePath("/", "layout");
-    return;
-  }
+  const { rowCount } = await pool.query("UPDATE plans SET name = $3 WHERE id = $1 AND user_id = $2", [planId, user.id, name]);
+  if (!rowCount) return { error: "That plan no longer exists." };
+  revalidatePath("/", "layout");
+}
+
+/** A spending plan's monthly saving. */
+export async function updatePlan(planId: number, _: FormState, form: FormData): Promise<FormState> {
+  const user = await requireEditable();
   const saving = form.get("saving") === "" ? 0 : num(form.get("saving"));
   if (!(saving >= 0)) return { error: "The monthly saving must be zero or more." };
+  await pool.query("UPDATE plans SET monthly_saving = $3 WHERE id = $1 AND user_id = $2", [planId, user.id, saving]);
+  revalidatePath("/", "layout");
+}
 
-  await pool.query("UPDATE plans SET name = $3, monthly_saving = $4 WHERE id = $1 AND user_id = $2", [planId, user.id, name, saving]);
+/** Ticks an income off as received, or back. */
+export async function setPlanItemDone(itemId: number, done: boolean) {
+  const user = await requireEditable();
+  await pool.query("UPDATE plan_items i SET done = $3 FROM plans p WHERE p.id = i.plan_id AND i.id = $1 AND p.user_id = $2", [itemId, user.id, done]);
   revalidatePath("/", "layout");
 }
 
@@ -69,9 +78,9 @@ export async function setPlanArchived(planId: number, archived: boolean) {
 
 export async function deletePlan(planId: number) {
   const user = await requireEditable();
-  await pool.query("DELETE FROM plans WHERE id = $1 AND user_id = $2", [planId, user.id]);
+  const { rows } = await pool.query("DELETE FROM plans WHERE id = $1 AND user_id = $2 RETURNING kind", [planId, user.id]);
   revalidatePath("/", "layout");
-  redirect("/plans");
+  redirect(rows[0]?.kind === "income" ? "/plans?tab=income" : "/plans");
 }
 
 type ItemInput = { kind: PlanItemKind; name: string; amount: number; frequency: Frequency; startDate: string; occurrences: number };
@@ -157,7 +166,8 @@ export async function setPlanAssets(planId: number, _: FormState, form: FormData
 /**
  * Replaces where an income plan's money goes with the rows sent: `target`, `mode` and `value`, one of each per row,
  * in order. A target is an asset id, or "p" and a spending plan's id. Rows with no target and no value are skipped;
- * only the user's own assets and expense plans count. `default` is the asset that gets what's left.
+ * only the user's own assets and expense plans count. `done` ("1" or "") says, per row, that its money has been sent.
+ * `default` is the asset that gets what's left.
  */
 export async function setPlanAllocations(planId: number, _: FormState, form: FormData): Promise<FormState> {
   const user = await requireEditable();
@@ -166,8 +176,9 @@ export async function setPlanAllocations(planId: number, _: FormState, form: For
   const targets = form.getAll("target").map(String);
   const modes = form.getAll("mode").map(String);
   const values = form.getAll("value");
+  const dones = form.getAll("done").map(String);
 
-  const rows: { accountId: number | null; planId: number | null; mode: "amount" | "percent"; value: number }[] = [];
+  const rows: { accountId: number | null; planId: number | null; mode: "amount" | "percent"; value: number; done: boolean }[] = [];
   for (let i = 0; i < targets.length; i++) {
     const toPlan = targets[i].startsWith("p");
     const id = Number(toPlan ? targets[i].slice(1) : targets[i]);
@@ -177,7 +188,7 @@ export async function setPlanAllocations(planId: number, _: FormState, form: For
     if (!Number.isInteger(id) || id <= 0) return { error: `Pick an asset or plan for row ${i + 1}.` };
     if (!(value > 0)) return { error: `Enter more than zero for row ${i + 1}.` };
     if (mode === "percent" && value > 100) return { error: `A share can be at most 100% (row ${i + 1}).` };
-    rows.push({ accountId: toPlan ? null : id, planId: toPlan ? id : null, mode, value });
+    rows.push({ accountId: toPlan ? null : id, planId: toPlan ? id : null, mode, value, done: dones[i] === "1" });
   }
   if (rows.length > 100) return { error: "Up to 100 targets." };
   const fallback = form.get("default") ? Number(form.get("default")) : null;
@@ -193,13 +204,13 @@ export async function setPlanAllocations(planId: number, _: FormState, form: For
     );
     for (const [i, r] of rows.entries()) {
       if (r.planId !== null) await client.query(
-        `INSERT INTO plan_allocations (plan_id, target_plan_id, mode, value, position)
-         SELECT $1, id, $3, $4, $5 FROM plans WHERE id = $2 AND user_id = $6 AND kind = 'expense'`,
-        [planId, r.planId, r.mode, r.value, i, user.id],
+        `INSERT INTO plan_allocations (plan_id, target_plan_id, mode, value, position, done)
+         SELECT $1, id, $3, $4, $5, $7 FROM plans WHERE id = $2 AND user_id = $6 AND kind = 'expense'`,
+        [planId, r.planId, r.mode, r.value, i, user.id, r.done],
       );
       else await client.query(
-        "INSERT INTO plan_allocations (plan_id, account_id, mode, value, position) SELECT $1, id, $3, $4, $5 FROM accounts WHERE id = $2 AND user_id = $6",
-        [planId, r.accountId, r.mode, r.value, i, user.id],
+        "INSERT INTO plan_allocations (plan_id, account_id, mode, value, position, done) SELECT $1, id, $3, $4, $5, $7 FROM accounts WHERE id = $2 AND user_id = $6",
+        [planId, r.accountId, r.mode, r.value, i, user.id, r.done],
       );
     }
     await client.query("COMMIT");

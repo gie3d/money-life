@@ -48,6 +48,8 @@ export type Performance = {
   returnPct: number | null;
   /** What the units held at the end of the window cost, whenever they were bought (fees included). */
   cost: number;
+  /** Units held at the end of the window: only for a single investment, since units of different assets don't add up. */
+  units?: number;
 };
 
 /**
@@ -88,6 +90,7 @@ export function accountPerformance(entries: Entry[], from: string, to: string): 
     gain,
     returnPct: base > 0 && span > 0 ? gain / base : null,
     cost: end.cost ?? end.value,
+    units: end.units,
   };
 }
 

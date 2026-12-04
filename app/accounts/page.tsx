@@ -6,7 +6,7 @@ import AccountForm from "@/components/AccountForm";
 import Info from "@/components/Info";
 import TrendCell from "@/components/TrendCell";
 import { listAccounts, listCategories, listEntries, listPrices, listTrades } from "@/lib/data";
-import { day, money, pct, signedMoney, tone } from "@/lib/format";
+import { day, money, pct, signedMoney, tone, unitPrice, units } from "@/lib/format";
 import { balanceTrend, sixMonthTrend } from "@/lib/trend";
 import { accountEntries, holdings } from "@/lib/portfolio";
 import { requireUser } from "@/lib/session";
@@ -51,6 +51,41 @@ export default async function AccountsPage() {
   const invs = counted.filter((h) => h.investment);
   const invCost = invs.reduce((s, h) => s + h.cost, 0);
   const invPl = invs.reduce((s, h) => s + h.value, 0) - invCost;
+  // Value against cost for a set of investments (a BTC wallet in BTC Standard is its own unit, so it has none).
+  const onCost = (ids: number[]) => {
+    const hs = counted.filter((h) => h.investment && ids.includes(h.account.id) && !isWallet(h.account) && h.cost > 0);
+    if (hs.length === 0) return null;
+    const cost = hs.reduce((s, h) => s + h.cost, 0);
+    const pl = hs.reduce((s, h) => s + h.value, 0) - cost;
+    return { cost, pl, plPct: pl / cost };
+  };
+  // Every row has the same columns, each a fixed width even when empty, so they line up down the page:
+  // name, small chart, change over the chart's period, profit or loss on cost, value.
+  type T = ReturnType<typeof trendOf>;
+  const Columns = ({ trend, name, cost, under }: { trend: T; name: string; cost: ReturnType<typeof onCost>; under: (cost: number) => string }) => (
+    <>
+      <div className="hidden w-[12.75rem] shrink-0 justify-end sm:flex">{trend && <TrendCell trend={trend} name={name} currency={cur} />}</div>
+      <div className="hidden w-36 shrink-0 text-right md:block">
+        {trend && (
+          <>
+            <p className={`num text-sm font-semibold ${tone(trend.gain)}`}>{signedMoney(trend.gain, cur)}</p>
+            <p className="text-xs text-ink-3">since {day(trend.since, false)}</p>
+          </>
+        )}
+      </div>
+      <div className="hidden w-48 shrink-0 text-right md:block">
+        {cost && (
+          <>
+            <p className={`num text-sm font-semibold ${tone(cost.pl)}`} title={`Value against what it cost, ${money(cost.cost, cur)} with fees`}>{signedMoney(cost.pl, cur)} ({pct(cost.plPct)})</p>
+            <p className="num text-xs text-ink-3">{under(cost.cost)}</p>
+          </>
+        )}
+      </div>
+    </>
+  );
+  // On a phone the middle columns are hidden: the change over the period goes under the value instead.
+  const PhoneGain = ({ trend }: { trend: T }) =>
+    trend && <span className={`font-semibold md:hidden ${tone(trend.gain)}`} title={`Since ${day(trend.since)}`}>{signedMoney(trend.gain, cur)} · </span>;
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
@@ -65,7 +100,7 @@ export default async function AccountsPage() {
             <span>Total <span className="num font-semibold text-ink">{money(total, cur)}</span> across {active.length} {active.length === 1 ? "asset" : "assets"}</span>
             {invs.length > 0 && <span>· investments <span className={`num font-semibold ${tone(invPl)}`}>{signedMoney(invPl, cur)} ({pct(invCost > 0 ? invPl / invCost : null)})</span></span>}
             {archivedCount > 0 && <span>· {archivedCount} archived, not counted</span>}
-            <Info label="About the small charts">Each small chart starts on the date at its left, the last 6 months or the day an asset first held anything. The line is the value itself, so money moved or sold shows as a step. The percentage and the amount beside it are the change since that date: green for a gain, red for a loss, with money added or taken out set aside. The investments total above is different: value against what they cost, fees included.</Info>
+            <Info label="About the small charts">Each small chart starts on the date at its left, the last 6 months or the day an asset first held anything. The line is the value itself, so money moved or sold shows as a step. The percentage beside it and the amount after it are the change since that date: green for a gain, red for a loss, with money added or taken out set aside. The investments total above, and the column after that (profit or loss on cost), are different: value against what the units still held cost, fees included. Cost / unit is that cost divided by the units held.</Info>
           </p>
           {groups.map(({ category, members, sum, headTrend }) => (
             <section key={category.id} className="card divide-y divide-line overflow-hidden">
@@ -75,11 +110,11 @@ export default async function AccountsPage() {
                   <h2 className="truncate text-lg">{category.name}</h2>
                   <p className="text-xs text-ink-3">{labelOf(TYPES, category.type)} · {members.length} {members.length === 1 ? "asset" : "assets"}</p>
                 </div>
-                {headTrend && <TrendCell trend={headTrend} name={category.name} currency={cur} />}
-                <div className="w-36 shrink-0 text-right sm:w-44">
+                <Columns trend={headTrend} name={category.name} cost={onCost(members.map((a) => a.id))} under={(c) => `on cost ${money(c, cur)}`} />
+                <div className="w-40 shrink-0 text-right sm:w-44">
                   <p className="num text-lg font-bold">{money(sum, cur)}</p>
-                  <p className="num text-xs text-ink-3">
-                    {headTrend && <span className={`font-semibold ${tone(headTrend.gain)}`} title={`Since ${day(headTrend.since)}`}>{signedMoney(headTrend.gain, cur)}{total > 0 && " · "}</span>}
+                  <p className="num whitespace-nowrap text-xs text-ink-3">
+                    <PhoneGain trend={headTrend} />
                     {total > 0 && `${((sum / total) * 100).toFixed(1)}% of total`}
                   </p>
                 </div>
@@ -91,14 +126,19 @@ export default async function AccountsPage() {
                   <Link href={`/accounts/${a.id}`} className={`flex items-center gap-3 px-4 py-3.5 hover:bg-surface-2 sm:px-6 ${a.archived ? "opacity-60" : ""}`}>
                     <div className="min-w-0 flex-1 pl-6">
                       <p className="truncate font-semibold">{a.name}{a.archived && <span className="ml-2 text-xs font-medium text-ink-3">archived</span>}</p>
-                      <p className="text-xs text-ink-3">{labelOf(LIQUIDITY, a.liquidity)}</p>
+                      <p className="text-xs text-ink-3">
+                        {labelOf(LIQUIDITY, a.liquidity)}
+                        {latest?.investment && !isWallet(a) && latest.quantity ? (
+                          <span className="num"> · {units(latest.quantity)} units<span className="md:hidden"> · cost {unitPrice(latest.cost / latest.quantity, cur)} / unit</span></span>
+                        ) : null}
+                      </p>
                     </div>
-                    {trend && <TrendCell trend={trend} name={a.name} currency={cur} />}
-                    <div className="w-36 shrink-0 text-right sm:w-44">
+                    <Columns trend={trend} name={a.name} cost={a.archived ? null : onCost([a.id])} under={() => latest?.quantity ? `cost ${unitPrice(latest.cost / latest.quantity, cur)} / unit` : "on cost"} />
+                    <div className="w-40 shrink-0 text-right sm:w-44">
                       <p className="num font-semibold">{latest ? money(latest.value, cur) : "Nothing recorded yet"}</p>
                       {latest && (
-                        <p className="num text-xs text-ink-3">
-                          {trend && <span className={`font-semibold ${tone(trend.gain)}`} title={`Since ${day(trend.since)}`}>{signedMoney(trend.gain, cur)} · </span>}
+                        <p className="num whitespace-nowrap text-xs text-ink-3">
+                          <PhoneGain trend={trend} />
                           {day(latest.lastDate)}
                         </p>
                       )}

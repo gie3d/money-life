@@ -4,6 +4,36 @@ Newest first. This file is shown in the app at `/releases` (the "Release notes" 
 `## [version] - date` headings as they are. When you ship a change, add a new version at the top and bump `version`
 in `package.json` to match. Under each `###` section, add an `*Open:*` line linking to the page it changed.
 
+## [1.12.0] - 2026-12-04
+
+### Cost per unit on Performance
+*Open:* [Performance](/performance)
+- The Performance table has a **Cost / unit** column: what one unit cost you on average, fees included (for
+  example, what you paid for 1 BTC). It is the cost divided by the units you held at the end of the period.
+- It shows for each asset; category, liquidity and total rows show "—", since units of different assets don't add up.
+- The calendar years are now one **Year** dropdown beside the range pills instead of a pill per year.
+
+### Tick off income and where it goes
+*Open:* [Plan – Income](/plans?tab=income)
+- On an income plan, each income has a tick box in front of it: tick it once the money has been received. It saves
+  as soon as you tick it.
+- Each row of **Where it goes** has a tick box too: tick it once you've sent that money there, then **Save plan**.
+- To rename a plan, use the pencil beside its title. The **Plan settings** box is gone from income plans, and a
+  spending plan's box now only holds its monthly saving, so there are no longer two save buttons one after the other.
+
+### Cost per unit and profit on cost on Assets
+*Open:* [Assets](/accounts)
+- Each investment on the Assets page shows how many units you hold and what one unit cost you on average, fees
+  included (for example, what you paid for 1 BTC).
+- Under its value, each investment and each category with investments shows the profit or loss against what it
+  cost, with the percentage: green for a profit, red for a loss.
+
+### Income and spending plans as their own tabs
+*Open:* [Plan – Income](/plans?tab=income) · [Plan – Spending](/plans)
+- Under Future, **Plan – Income** and **Plan – Spending** are now tabs of their own beside Goals, Bills and ภาษี,
+  instead of an Income / Expense switch inside Plans. A plan's page links back to the tab it belongs to, and
+  deleting a plan takes you back there too.
+
 ## [1.11.0] - 2026-11-29
 
 ### Profit against cost on Performance

@@ -21,10 +21,10 @@ export type AllocationPlan = { id: number; name: string; archived: boolean; toPa
 /** Spending plans have no category colour: one muted tone for all of them. */
 const SPEND = "var(--ink-2)";
 
-type Row = { key: number; target: string; mode: "amount" | "percent"; value: string };
+type Row = { key: number; target: string; mode: "amount" | "percent"; value: string; done: boolean };
 
 let next = 0;
-const blank = (): Row => ({ key: ++next, target: "", mode: "amount", value: "" });
+const blank = (): Row => ({ key: ++next, target: "", mode: "amount", value: "", done: false });
 
 /**
  * Where an income plan's money is meant to go: each row sends a fixed amount, or a share of the total, to one asset.
@@ -47,7 +47,7 @@ export default function IncomeAllocation({ planId, total, payments, assets, cate
   const [fallback, setFallback] = useState(defaultAccountId ? String(defaultAccountId) : "");
   const [rows, setRows] = useState<Row[]>(() =>
     allocations.length
-      ? allocations.map((a) => ({ key: ++next, target: a.targetPlanId !== null ? `p${a.targetPlanId}` : String(a.accountId), mode: a.mode, value: plainNumber(a.value) }))
+      ? allocations.map((a) => ({ key: ++next, target: a.targetPlanId !== null ? `p${a.targetPlanId}` : String(a.accountId), mode: a.mode, value: plainNumber(a.value), done: a.done }))
       : [blank()],
   );
   const [saved, setSaved] = useState(false);
@@ -104,7 +104,7 @@ export default function IncomeAllocation({ planId, total, payments, assets, cate
       <div>
         <h2 className="text-lg">Where it goes</h2>
         <p className="text-xs text-ink-3">
-          Plan where this money should go: pick an asset, or a spending plan to pay towards, and give it an amount, or a share of the total income. What isn&apos;t given a place is what&apos;s left. This is only a plan: nothing is moved.
+          Plan where this money should go: pick an asset, or a spending plan to pay towards, and give it an amount, or a share of the total income. What isn&apos;t given a place is what&apos;s left. This is only a plan: nothing is moved. Tick a row once you&apos;ve sent its money there.
         </p>
       </div>
 
@@ -151,8 +151,11 @@ export default function IncomeAllocation({ planId, total, payments, assets, cate
               const spend = planById.get(r.target);
               const amount = amountOf(r);
               return (
-                <li key={r.key} className="rounded-2xl border border-line p-3">
+                <li key={r.key} className={`rounded-2xl border border-line p-3 ${r.done ? "bg-surface-2" : ""}`}>
                   <div className="flex flex-wrap items-center gap-2">
+                    <input type="checkbox" checked={r.done} onChange={(e) => edit(r.key, { done: e.target.checked })}
+                      aria-label={`Row ${i + 1} sent`} title="Ticked once the money has gone there" className="size-5 shrink-0 cursor-pointer accent-[var(--brand)]" />
+                    <input type="hidden" name="done" value={r.done ? "1" : ""} />
                     <span className="size-2.5 shrink-0 rounded-full" style={{ background: asset?.color ?? (spend ? SPEND : "var(--line)") }} />
                     <AssetSelect name="target" value={r.target} assets={assets} plans={plans} empty="Pick an asset or plan…" label={`Asset or plan for row ${i + 1}`}
                       onChange={(v) => edit(r.key, { target: v })} />
@@ -181,7 +184,8 @@ export default function IncomeAllocation({ planId, total, payments, assets, cate
                       className="grid size-8 shrink-0 place-items-center rounded-full text-ink-3 hover:bg-surface-2">×</button>
                   </div>
                   {amount > 0 && (
-                    <p className="num mt-1.5 pl-4 text-xs text-ink-3">
+                    <p className="num mt-1.5 pl-[2.875rem] text-xs text-ink-3">
+                      {r.done && <span className="font-semibold text-go-text">Sent · </span>}
                       {r.mode === "percent" ? money(amount, currency) : `${Math.round((amount / total) * 1000) / 10}% of the income`}
                       {each(amount)}
                       {asset && (
