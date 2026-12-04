@@ -11,6 +11,7 @@ in `package.json` to match. Under each `###` section, add an `*Open:*` line link
 - The Performance table has a **Cost / unit** column: what one unit cost you on average, fees included (for
   example, what you paid for 1 BTC). It is the cost divided by the units you held at the end of the period.
 - It shows for each asset; category, liquidity and total rows show "—", since units of different assets don't add up.
+- The calendar years are now one **Year** dropdown beside the range pills instead of a pill per year.
 
 ## [1.11.0] - 2026-11-29
 

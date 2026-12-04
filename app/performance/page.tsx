@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import SectionTabs from "@/components/SectionTabs";
+import YearPicker from "@/components/YearPicker";
 import ChartToggle from "@/components/ChartToggle";
 import NetWorthChart from "@/components/NetWorthChart";
 import { listAccounts, listCategories, listEntries, listPrices, listTrades } from "@/lib/data";
@@ -117,12 +118,7 @@ export default async function PerformancePage({ searchParams }: PageProps<"/perf
           </Link>
         ))}
         <span className="mx-1.5 h-5 w-px shrink-0 bg-line" aria-hidden />
-        {years.map((y) => (
-          <Link key={y} href={`/performance?year=${y}${byQuery}`} scroll={false} aria-current={y === year ? "page" : undefined}
-            className={`num shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold ${y === year ? "bg-ink text-surface" : "bg-surface text-ink-3"}`}>
-            {y}
-          </Link>
-        ))}
+        <YearPicker years={years} year={year} path="/performance" query={byQuery} />
       </nav>
 
       <section className="card p-4 sm:p-6">
