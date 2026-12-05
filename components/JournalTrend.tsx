@@ -3,15 +3,17 @@
 import { useState } from "react";
 import AssetPicker from "./AssetPicker";
 import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { axisDate, compactMoney, day, money, pct, spansYears, tone } from "@/lib/format";
+import { axisDate, compactMoney, day, money, pct, signedMoney, spansYears, tone } from "@/lib/format";
 import type { TrendAsset, TrendRow } from "@/lib/journal";
 
 /**
  * How the money an entry is about moved over its period: one line for the total, or one per asset, with where it
  * started, ended, and its lowest and highest points.
  */
-export default function JournalTrend({ rows, assets, from, to, everything, currency }: {
+export default function JournalTrend({ rows, assets, from, to, everything, currency, onCost }: {
   rows: TrendRow[]; assets: TrendAsset[]; from: string; to: string; everything: boolean; currency: string;
+  /** Today's profit or loss against cost of the investments it is about; null when there are none. */
+  onCost: { cost: number; pl: number; plPct: number } | null;
 }) {
   const [by, setBy] = useState<"total" | "asset">("total");
   const [shown, setShown] = useState(() => new Set(assets.map((a) => a.id)));
@@ -51,6 +53,16 @@ export default function JournalTrend({ rows, assets, from, to, everything, curre
           </div>
         )}
       </div>
+
+      {onCost && (
+        <dl className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-xl bg-surface-2 px-4 py-3">
+          <dt className="eyebrow" title="What the investments are worth today against what the units still held cost, fees included">Profit on cost today</dt>
+          <dd className="num text-base sm:text-lg">
+            <span className={`font-extrabold tracking-tight ${tone(onCost.pl)}`}>{signedMoney(onCost.pl, currency)} ({pct(onCost.plPct)})</span>
+            <span className="text-sm text-ink-3"> on {money(onCost.cost, currency)} cost</span>
+          </dd>
+        </dl>
+      )}
 
       {rows.length < 2 ? (
         <p className="py-10 text-center text-sm text-ink-3">Nothing was recorded for these assets in this period, so there is no line to draw.</p>

@@ -1,7 +1,8 @@
 import "server-only";
 import { listAccounts, listEntries, listPrices, listTrades } from "./data";
 import { extendTo, netWorthSeries } from "./performance";
-import { accountEntries } from "./portfolio";
+import { accountEntries, holdings } from "./portfolio";
+import { isInvestment } from "./types";
 
 export type TrendAsset = { id: number; name: string; color: string; categoryId: number; category: string };
 /** One day on the chart: the total of the assets, and each asset's own value under `a<id>`. */
@@ -11,13 +12,17 @@ export type TrendRow = { date: string; total: number } & Record<string, number |
  * What a journal entry says about money: how much the assets it mentions (everything, when it mentions none or all
  * of them) were worth on its date, from what was recorded by then, and what they are worth today.
  */
-export async function journalMoney(userId: number, today: string) {
+export async function journalMoney(userId: number, today: string, btcStandard = false) {
   const [accounts, entries, trades, prices] = await Promise.all([
     listAccounts(userId, true), listEntries(userId), listTrades(userId), listPrices(userId),
   ]);
   const lists = new Map(accounts.map((a) => [a.id, accountEntries(a, entries, trades, prices)]));
   const known = new Set(accounts.map((a) => a.id));
   const current = accounts.filter((a) => !a.archived).map((a) => a.id);
+  // Today's position of each investment, for profit or loss against cost. In BTC Standard a BTC wallet is its own
+  // unit, so it has no cost to compare with (as on the Assets page).
+  const isWallet = (a: (typeof accounts)[number]) => btcStandard && isInvestment(a) && a.categoryName.trim().toLowerCase() === "btc";
+  const positions = holdings(accounts.filter((a) => isInvestment(a) && !isWallet(a)), entries, trades, prices).filter((h) => h.cost > 0);
   const valueOn = (ids: number[], date: string) =>
     netWorthSeries(ids.map((id) => lists.get(id)!), null, date <= today ? date : today).at(-1)?.value ?? null;
 
@@ -49,5 +54,14 @@ export async function journalMoney(userId: number, today: string) {
     isEverything,
     names: (ids: number[]) => (isEverything(ids) ? [] : chosen(ids).map((id) => accounts.find((a) => a.id === id)!.name)),
     worth: (date: string, ids: number[]): number | null => valueOn(chosen(ids), date),
+    /** Today's profit or loss against cost of the investments an entry is about; null when it is about none. */
+    onCost(ids: number[]): { cost: number; pl: number; plPct: number } | null {
+      const pick = new Set(chosen(ids));
+      const hs = positions.filter((h) => pick.has(h.account.id));
+      if (hs.length === 0) return null;
+      const cost = hs.reduce((s, h) => s + h.cost, 0);
+      const pl = hs.reduce((s, h) => s + h.value, 0) - cost;
+      return { cost, pl, plPct: pl / cost };
+    },
   };
 }

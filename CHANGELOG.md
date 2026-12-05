@@ -4,6 +4,17 @@ Newest first. This file is shown in the app at `/releases` (the "Release notes" 
 `## [version] - date` headings as they are. When you ship a change, add a new version at the top and bump `version`
 in `package.json` to match. Under each `###` section, add an `*Open:*` line linking to the page it changed.
 
+## [1.13.0] - 2026-12-05
+
+### Journal: written and updated dates, high and low, profit on cost
+*Open:* [Journal](/journal)
+- Each entry shows the day it was written and, if it was changed on a later day, the day it was last updated.
+- The journal list is ordered by the latest update, so the entry you changed most recently comes first.
+- On an entry's chart, the highest and lowest values of the period are marked with a dashed line, the amount and a
+  dot on the day it happened.
+- Each entry shows today's profit or loss against cost of the investments it is about (all of them for an entry
+  about everything), with the percentage: green for a profit, red for a loss.
+
 ## [1.12.0] - 2026-12-04
 
 ### Cost per unit on Performance
