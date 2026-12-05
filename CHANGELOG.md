@@ -4,6 +4,21 @@ Newest first. This file is shown in the app at `/releases` (the "Release notes" 
 `## [version] - date` headings as they are. When you ship a change, add a new version at the top and bump `version`
 in `package.json` to match. Under each `###` section, add an `*Open:*` line linking to the page it changed.
 
+## [1.14.0] - 2026-12-05
+
+### Credit cards
+*Open:* [Credit cards](/spending/cards)
+- A new **Credit cards** tab under Spending keeps a reference list of your cards: the bank, a name and, if you
+  like, the last 4 digits. Never the full card number.
+- For each card: the statement day and due day of the month, the last payment, how it's paid (by hand or
+  auto-debit, and from which asset), the credit limit, the expiry month, a status (in use, thinking of
+  cancelling, closed) and a note.
+- **Yearly fee:** the amount, a day it's charged (it comes back every year) and what waives it, as the bank puts it.
+- Each card shows its next payment date. Press **Paid today** once you've paid, and it shows **Paid** until the next
+  statement.
+- **Coming up** lists unpaid payments due in the next 14 days, and yearly fees and expiring cards in the next 60, so
+  there's time to meet the waiver or order a new card.
+
 ## [1.13.0] - 2026-12-05
 
 ### Journal: written and updated dates, high and low, profit on cost
