@@ -45,14 +45,22 @@ export default async function JournalPage() {
             const end = e.endDate && e.endDate < today ? e.endDate : today;
             const from = mine.worth(e.date, e.accountIds);
             const to = mine.worth(end, e.accountIds);
-            const onCost = mine.onCost(e.accountIds);
+            const then = mine.onCost(e.accountIds, e.date);
+            const now = mine.onCost(e.accountIds, today);
             return (
               <li key={e.id}>
                 <Link href={`/journal/${e.id}`} className="card block space-y-1.5 p-5 hover:bg-surface-2 sm:p-6">
                   <p className="num flex flex-wrap items-center gap-x-3 text-xs text-ink-3">
                     <span>{day(e.date)}{end > e.date && <> – {day(end)}</>}</span>
                     {from !== null && to !== null && end > e.date && <span>{money(from, user.currency)} → {money(to, user.currency)}{from > 0 && <span className={tone(to - from)}> ({pct((to - from) / from)})</span>}</span>}
-                    {onCost && <span className={`font-semibold ${tone(onCost.pl)}`} title={`Today, against ${money(onCost.cost, user.currency)} cost`}>{signedMoney(onCost.pl, user.currency)} ({pct(onCost.plPct)}) on cost</span>}
+                    {(then || now) && (
+                      <span title="Profit or loss against cost of the investments it is about: on the entry's date, then today">
+                        {then && <span className={`font-semibold ${tone(then.pl)}`}>{signedMoney(then.pl, user.currency)} ({pct(then.plPct)})</span>}
+                        {then && now && now.date > then.date && " → "}
+                        {now && now.date > (then?.date ?? "") && <span className={`font-semibold ${tone(now.pl)}`}>{signedMoney(now.pl, user.currency)} ({pct(now.plPct)})</span>}
+                        {" on cost"}
+                      </span>
+                    )}
                   </p>
                   <p className="text-lg font-bold">{mood && <span aria-label={mood.label} title={mood.label}>{mood.emoji} </span>}{e.title}</p>
                   <p className="text-sm text-ink-2">{excerpt(e.body)}</p>

@@ -40,7 +40,7 @@ export default async function EntryPage({ params }: PageProps<"/journal/[id]">) 
         </header>
         <div className="border-t border-line pt-4"><Markdown>{entry.body}</Markdown></div>
       </article>
-      <JournalTrend rows={trend.rows} assets={trend.assets} from={entry.date} to={end} everything={everything} currency={user.currency} onCost={mine.onCost(entry.accountIds)} />
+      <JournalTrend rows={trend.rows} assets={trend.assets} from={entry.date} to={end} everything={everything} currency={user.currency} then={mine.onCost(entry.accountIds, entry.date)} now={mine.onCost(entry.accountIds, today)} />
       <div className="flex justify-end gap-2">
         <ConfirmDelete action={deleteEntry.bind(null, entry.id)} title="Delete this entry?" message="It will be gone for good." triggerLabel="Delete entry" triggerClassName="btn btn-quiet">Delete</ConfirmDelete>
         <Link href={`/journal/${entry.id}/edit`} className="btn">Edit</Link>

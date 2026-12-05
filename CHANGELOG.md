@@ -12,8 +12,10 @@ in `package.json` to match. Under each `###` section, add an `*Open:*` line link
 - The journal list is ordered by the latest update, so the entry you changed most recently comes first.
 - On an entry's chart, the highest and lowest values of the period are marked with a dashed line, the amount and a
   dot on the day it happened.
-- Each entry shows today's profit or loss against cost of the investments it is about (all of them for an entry
-  about everything), with the percentage: green for a profit, red for a loss.
+- Each entry shows the profit or loss against cost of the investments it is about (all of them for an entry about
+  everything) on two lines: **then**, on the entry's date, and **today**. Green for a profit, red for a loss.
+- On the chart, a dashed **Cost** line runs under the total, so the gap between them is the profit on cost, and a
+  dot on the entry's date shows the profit on cost then.
 
 ## [1.12.0] - 2026-12-04
 

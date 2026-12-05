@@ -1,12 +1,17 @@
 import "server-only";
 import { listAccounts, listEntries, listPrices, listTrades } from "./data";
 import { extendTo, netWorthSeries } from "./performance";
-import { accountEntries, holdings } from "./portfolio";
+import { accountEntries } from "./portfolio";
 import { isInvestment } from "./types";
 
 export type TrendAsset = { id: number; name: string; color: string; categoryId: number; category: string };
-/** One day on the chart: the total of the assets, and each asset's own value under `a<id>`. */
-export type TrendRow = { date: string; total: number } & Record<string, number | string>;
+/**
+ * One day on the chart: the total of the assets, what they cost (cash and savings at their balance, so the gap to the
+ * total is the profit on cost of the investments), and each asset's own value under `a<id>`.
+ */
+export type TrendRow = { date: string; total: number; cost: number } & Record<string, number | string>;
+/** Profit or loss against cost of some investments on a day. */
+export type OnCost = { date: string; cost: number; pl: number; plPct: number };
 
 /**
  * What a journal entry says about money: how much the assets it mentions (everything, when it mentions none or all
@@ -19,10 +24,13 @@ export async function journalMoney(userId: number, today: string, btcStandard = 
   const lists = new Map(accounts.map((a) => [a.id, accountEntries(a, entries, trades, prices)]));
   const known = new Set(accounts.map((a) => a.id));
   const current = accounts.filter((a) => !a.archived).map((a) => a.id);
-  // Today's position of each investment, for profit or loss against cost. In BTC Standard a BTC wallet is its own
-  // unit, so it has no cost to compare with (as on the Assets page).
-  const isWallet = (a: (typeof accounts)[number]) => btcStandard && isInvestment(a) && a.categoryName.trim().toLowerCase() === "btc";
-  const positions = holdings(accounts.filter((a) => isInvestment(a) && !isWallet(a)), entries, trades, prices).filter((h) => h.cost > 0);
+  // Investments that have a cost to compare their value with. In BTC Standard a BTC wallet is its own unit, so it has
+  // none (as on the Assets page).
+  const costed = new Set(accounts
+    .filter((a) => isInvestment(a) && !(btcStandard && a.categoryName.trim().toLowerCase() === "btc"))
+    .map((a) => a.id));
+  /** What was last recorded for an asset on or before `date`. */
+  const lastOn = (id: number, date: string) => [...lists.get(id)!].reverse().find((e) => e.date <= date);
   const valueOn = (ids: number[], date: string) =>
     netWorthSeries(ids.map((id) => lists.get(id)!), null, date <= today ? date : today).at(-1)?.value ?? null;
 
@@ -44,8 +52,12 @@ export async function journalMoney(userId: number, today: string, btcStandard = 
       const total = extendTo(netWorthSeries(picked.map((a) => lists.get(a.id)!), from, end), end);
       const per = picked.map((a) => ({ a, pts: netWorthSeries([lists.get(a.id)!], from, end) }));
       const rows = total.map((p) => {
-        const row: TrendRow = { date: p.date, total: p.value };
-        for (const { a, pts } of per) row[`a${a.id}`] = [...pts].reverse().find((x) => x.date <= p.date)?.value ?? 0;
+        const row: TrendRow = { date: p.date, total: p.value, cost: 0 };
+        for (const { a, pts } of per) {
+          const value = [...pts].reverse().find((x) => x.date <= p.date)?.value ?? 0;
+          row[`a${a.id}`] = value;
+          row.cost += costed.has(a.id) ? (lastOn(a.id, p.date)?.cost ?? value) : value;
+        }
         return row;
       });
       const held = per.filter(({ pts }) => pts.some((x) => x.value !== 0)).map(({ a }) => ({ id: a.id, name: a.name, color: a.categoryColor, categoryId: a.categoryId, category: a.categoryName }));
@@ -54,14 +66,17 @@ export async function journalMoney(userId: number, today: string, btcStandard = 
     isEverything,
     names: (ids: number[]) => (isEverything(ids) ? [] : chosen(ids).map((id) => accounts.find((a) => a.id === id)!.name)),
     worth: (date: string, ids: number[]): number | null => valueOn(chosen(ids), date),
-    /** Today's profit or loss against cost of the investments an entry is about; null when it is about none. */
-    onCost(ids: number[]): { cost: number; pl: number; plPct: number } | null {
-      const pick = new Set(chosen(ids));
-      const hs = positions.filter((h) => pick.has(h.account.id));
-      if (hs.length === 0) return null;
-      const cost = hs.reduce((s, h) => s + h.cost, 0);
-      const pl = hs.reduce((s, h) => s + h.value, 0) - cost;
-      return { cost, pl, plPct: pl / cost };
+    /**
+     * Profit or loss against cost, on `date` (capped at today), of the investments an entry is about, from the units,
+     * cost and price recorded by then; null when none of them held anything with a cost that day.
+     */
+    onCost(ids: number[], date: string): OnCost | null {
+      const on = date < today ? date : today;
+      const held = chosen(ids).filter((id) => costed.has(id)).map((id) => lastOn(id, on)).filter((e) => e && (e.cost ?? 0) > 0);
+      if (held.length === 0) return null;
+      const cost = held.reduce((s, e) => s + e!.cost!, 0);
+      const pl = held.reduce((s, e) => s + e!.value, 0) - cost;
+      return { date: on, cost, pl, plPct: pl / cost };
     },
   };
 }
