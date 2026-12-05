@@ -217,6 +217,30 @@ export type Bill = {
   planDrop: boolean;
 };
 
+/** A credit card kept for reference: never its full number. Days are days of the month. */
+export type CreditCard = {
+  id: number;
+  bank: string;
+  name: string;
+  last4: string | null;
+  statementDay: number | null;
+  dueDay: number | null;
+  lastPaid: string | null;
+  creditLimit: number | null;
+  feeAmount: number | null;
+  /** One day the yearly fee is charged; it comes back every year. */
+  feeDate: string | null;
+  /** What waives the yearly fee, as the bank puts it. */
+  feeWaiver: string | null;
+  autopay: "manual" | "full" | "minimum";
+  /** The asset it is paid from, if chosen. */
+  accountId: number | null;
+  /** The card's expiry month, as yyyy-mm. */
+  expires: string | null;
+  status: "active" | "cancel" | "closed";
+  note: string | null;
+};
+
 /** Money to build up by a date. The assets in `accountIds` count towards it; the plan is in its versions. */
 export type Goal = {
   id: number;

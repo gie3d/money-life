@@ -25,6 +25,7 @@ export const SECTIONS: { id: SectionId; href: string; label: string; pages: SubP
     pages: [
       { href: "/spending", label: "Everyday", hint: "Daily life, by month" },
       { href: "/spending/hobbies", label: "Hobbies", hint: "Trips & gadgets, by year" },
+      { href: "/spending/cards", label: "Credit cards", hint: "Due dates & yearly fees" },
     ],
   },
   {

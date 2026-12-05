@@ -2,7 +2,7 @@ import "server-only";
 import { btcFx } from "./btc";
 import { pool } from "./db";
 import { convertTrades, deriveTrades } from "./investment";
-import type { Account, Bill, Goal, GoalVersion, Category, Entry, Frequency, JournalEntry, Plan, PlanAllocation, PlanItem, PricePoint, MonthlyIncome, MonthlyNote, MonthlySpending, Spending, SpendingCategory, Tier, Total, Trade, Transfer } from "./types";
+import type { Account, Bill, Goal, GoalVersion, Category, CreditCard, Entry, Frequency, JournalEntry, Plan, PlanAllocation, PlanItem, PricePoint, MonthlyIncome, MonthlyNote, MonthlySpending, Spending, SpendingCategory, Tier, Total, Trade, Transfer } from "./types";
 
 /* Every query takes the user id and filters on it: an id in a URL or form is never trusted by itself. */
 
@@ -232,6 +232,27 @@ export async function listBills(userId: number): Promise<Bill[]> {
     firstDue: r.first_due as string, endDate: (r.end_date as string | null) ?? null, group: r.group_name as string,
     accountId: r.account_id === null ? null : Number(r.account_id), note: (r.note as string | null) ?? null,
     planAmount: r.plan_amount === null ? null : now(Number(r.plan_amount)), planDrop: r.plan_drop as boolean,
+  }));
+}
+
+/** The user's credit cards: active first, then by bank and name. */
+export async function listCards(userId: number): Promise<CreditCard[]> {
+  const { rows } = await pool.query(
+    `SELECT id, bank, name, last4, statement_day, due_day, last_paid::text AS last_paid, credit_limit, fee_amount,
+            fee_date::text AS fee_date, fee_waiver, autopay, account_id, to_char(expires, 'YYYY-MM') AS expires, status, note
+     FROM credit_cards WHERE user_id = $1
+     ORDER BY status = 'closed', lower(bank), lower(name), id`,
+    [userId],
+  );
+  const fx = await btcFx(userId);
+  const now = (n: unknown) => (n === null ? null : fx ? fx.now(Number(n)) : Number(n));
+  return rows.map((r) => ({
+    id: Number(r.id), bank: r.bank as string, name: r.name as string, last4: (r.last4 as string | null) ?? null,
+    statementDay: r.statement_day === null ? null : Number(r.statement_day), dueDay: r.due_day === null ? null : Number(r.due_day),
+    lastPaid: (r.last_paid as string | null) ?? null, creditLimit: now(r.credit_limit), feeAmount: now(r.fee_amount),
+    feeDate: (r.fee_date as string | null) ?? null, feeWaiver: (r.fee_waiver as string | null) ?? null,
+    autopay: r.autopay as CreditCard["autopay"], accountId: r.account_id === null ? null : Number(r.account_id),
+    expires: (r.expires as string | null) ?? null, status: r.status as CreditCard["status"], note: (r.note as string | null) ?? null,
   }));
 }
 
