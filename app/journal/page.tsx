@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import JournalStamp from "@/components/JournalStamp";
 import { listJournal } from "@/lib/data";
-import { day, money, pct, tone } from "@/lib/format";
+import { day, money, pct, signedMoney, tone } from "@/lib/format";
 import { journalMoney } from "@/lib/journal";
 import { requireUser } from "@/lib/session";
 import { MOODS } from "@/lib/types";
@@ -17,7 +18,7 @@ const excerpt = (md: string) => {
 export default async function JournalPage() {
   const user = await requireUser();
   const today = new Date().toISOString().slice(0, 10);
-  const [entries, mine] = await Promise.all([listJournal(user.id), journalMoney(user.id, today)]);
+  const [entries, mine] = await Promise.all([listJournal(user.id), journalMoney(user.id, today, user.btcStandard)]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
@@ -44,15 +45,18 @@ export default async function JournalPage() {
             const end = e.endDate && e.endDate < today ? e.endDate : today;
             const from = mine.worth(e.date, e.accountIds);
             const to = mine.worth(end, e.accountIds);
+            const onCost = mine.onCost(e.accountIds);
             return (
               <li key={e.id}>
                 <Link href={`/journal/${e.id}`} className="card block space-y-1.5 p-5 hover:bg-surface-2 sm:p-6">
                   <p className="num flex flex-wrap items-center gap-x-3 text-xs text-ink-3">
                     <span>{day(e.date)}{end > e.date && <> – {day(end)}</>}</span>
                     {from !== null && to !== null && end > e.date && <span>{money(from, user.currency)} → {money(to, user.currency)}{from > 0 && <span className={tone(to - from)}> ({pct((to - from) / from)})</span>}</span>}
+                    {onCost && <span className={`font-semibold ${tone(onCost.pl)}`} title={`Today, against ${money(onCost.cost, user.currency)} cost`}>{signedMoney(onCost.pl, user.currency)} ({pct(onCost.plPct)}) on cost</span>}
                   </p>
                   <p className="text-lg font-bold">{mood && <span aria-label={mood.label} title={mood.label}>{mood.emoji} </span>}{e.title}</p>
                   <p className="text-sm text-ink-2">{excerpt(e.body)}</p>
+                  <JournalStamp writtenOn={e.writtenOn} updatedOn={e.updatedOn} className="pt-1" />
                 </Link>
               </li>
             );

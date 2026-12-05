@@ -273,6 +273,9 @@ export type JournalEntry = {
   body: string;
   /** The assets it is about; none means everything. */
   accountIds: number[];
+  /** The day it was written, and the day it was last changed (yyyy-mm-dd, UTC like the app's "today"). */
+  writtenOn: string;
+  updatedOn: string;
 };
 
 /** A category of everyday spending, the user's own. An archived one is off the list but keeps its past months. */

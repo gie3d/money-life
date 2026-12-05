@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteEntry } from "@/app/actions/journal";
 import Breadcrumb from "@/components/Breadcrumb";
+import JournalStamp from "@/components/JournalStamp";
 import JournalTrend from "@/components/JournalTrend";
 import ConfirmDelete from "@/components/ConfirmDelete";
 import Markdown from "@/components/Markdown";
@@ -19,7 +20,7 @@ export default async function EntryPage({ params }: PageProps<"/journal/[id]">) 
   const entry = await getJournalEntry(user.id, Number((await params).id));
   if (!entry) notFound();
   const today = new Date().toISOString().slice(0, 10);
-  const mine = await journalMoney(user.id, today);
+  const mine = await journalMoney(user.id, today, user.btcStandard);
   const everything = mine.isEverything(entry.accountIds);
   const end = entry.endDate && entry.endDate < today ? entry.endDate : today;
   const trend = mine.trend(entry.date, end, entry.accountIds);
@@ -35,10 +36,11 @@ export default async function EntryPage({ params }: PageProps<"/journal/[id]">) 
             {mood && <span>{mood.emoji} {mood.label}</span>}
           </p>
           <h1 className="text-3xl">{entry.title}</h1>
+          <JournalStamp writtenOn={entry.writtenOn} updatedOn={entry.updatedOn} />
         </header>
         <div className="border-t border-line pt-4"><Markdown>{entry.body}</Markdown></div>
       </article>
-      <JournalTrend rows={trend.rows} assets={trend.assets} from={entry.date} to={end} everything={everything} currency={user.currency} />
+      <JournalTrend rows={trend.rows} assets={trend.assets} from={entry.date} to={end} everything={everything} currency={user.currency} onCost={mine.onCost(entry.accountIds)} />
       <div className="flex justify-end gap-2">
         <ConfirmDelete action={deleteEntry.bind(null, entry.id)} title="Delete this entry?" message="It will be gone for good." triggerLabel="Delete entry" triggerClassName="btn btn-quiet">Delete</ConfirmDelete>
         <Link href={`/journal/${entry.id}/edit`} className="btn">Edit</Link>

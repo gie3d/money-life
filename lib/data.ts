@@ -284,15 +284,17 @@ export async function listGoalVersions(userId: number, goalId?: number): Promise
 const toJournal = (r: Record<string, unknown>): JournalEntry => ({
   id: Number(r.id), date: r.entry_date as string, endDate: (r.end_date as string | null) ?? null, title: r.title as string, mood: (r.mood as string | null) ?? null, body: r.body as string,
   accountIds: ((r.account_ids as string[] | null) ?? []).map(Number),
+  writtenOn: r.written_on as string, updatedOn: r.updated_on as string,
 });
 
 const JOURNAL_SELECT = `SELECT e.id, e.entry_date::text AS entry_date, e.end_date::text AS end_date, e.title, e.mood, e.body,
+  to_char(e.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS written_on, to_char(e.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS updated_on,
   COALESCE(array_agg(ea.account_id ORDER BY ea.account_id) FILTER (WHERE ea.account_id IS NOT NULL), '{}') AS account_ids
   FROM journal_entries e LEFT JOIN journal_entry_assets ea ON ea.entry_id = e.id`;
 
-/** The user's journal, newest first. */
+/** The user's journal, most recently written or changed first. */
 export async function listJournal(userId: number): Promise<JournalEntry[]> {
-  const { rows } = await pool.query(`${JOURNAL_SELECT} WHERE e.user_id = $1 GROUP BY e.id ORDER BY e.entry_date DESC, e.id DESC`, [userId]);
+  const { rows } = await pool.query(`${JOURNAL_SELECT} WHERE e.user_id = $1 GROUP BY e.id ORDER BY e.updated_at DESC, e.id DESC`, [userId]);
   return rows.map(toJournal);
 }
 
