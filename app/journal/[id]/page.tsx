@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteEntry } from "@/app/actions/journal";
 import Breadcrumb from "@/components/Breadcrumb";
+import JournalStamp from "@/components/JournalStamp";
 import JournalTrend from "@/components/JournalTrend";
 import ConfirmDelete from "@/components/ConfirmDelete";
 import Markdown from "@/components/Markdown";
@@ -35,6 +36,7 @@ export default async function EntryPage({ params }: PageProps<"/journal/[id]">) 
             {mood && <span>{mood.emoji} {mood.label}</span>}
           </p>
           <h1 className="text-3xl">{entry.title}</h1>
+          <JournalStamp writtenOn={entry.writtenOn} updatedOn={entry.updatedOn} />
         </header>
         <div className="border-t border-line pt-4"><Markdown>{entry.body}</Markdown></div>
       </article>

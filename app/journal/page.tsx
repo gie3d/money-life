@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import JournalStamp from "@/components/JournalStamp";
 import { listJournal } from "@/lib/data";
 import { day, money, pct, tone } from "@/lib/format";
 import { journalMoney } from "@/lib/journal";
@@ -53,6 +54,7 @@ export default async function JournalPage() {
                   </p>
                   <p className="text-lg font-bold">{mood && <span aria-label={mood.label} title={mood.label}>{mood.emoji} </span>}{e.title}</p>
                   <p className="text-sm text-ink-2">{excerpt(e.body)}</p>
+                  <JournalStamp writtenOn={e.writtenOn} updatedOn={e.updatedOn} className="pt-1" />
                 </Link>
               </li>
             );
