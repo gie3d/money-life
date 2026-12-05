@@ -12,7 +12,7 @@ import type { OnCost, TrendAsset, TrendRow } from "@/lib/journal";
  */
 export default function JournalTrend({ rows, assets, from, to, everything, currency, then, now }: {
   rows: TrendRow[]; assets: TrendAsset[]; from: string; to: string; everything: boolean; currency: string;
-  /** Profit or loss against cost of the investments it is about, on the entry's date and today; null when none. */
+  /** Profit or loss against cost of the investments it is about, on the day it was written and today; null when none. */
   then: OnCost | null; now: OnCost | null;
 }) {
   const [by, setBy] = useState<"total" | "asset">("total");
@@ -58,10 +58,10 @@ export default function JournalTrend({ rows, assets, from, to, everything, curre
       </div>
 
       {(then || now) && (
-        <dl className="divide-y divide-line rounded-xl bg-surface-2 px-4" title="What the investments were worth against what the units then held cost, fees included">
+        <dl className="divide-y divide-line rounded-xl bg-surface-2 px-4" title="What the investments were worth against what the units then held cost, fees included: when the entry was written, and today">
           {([["then", then], ["today", now]] as const).map(([label, c]) => (
             <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2.5">
-              <dt><span className="eyebrow">Profit on cost {label}</span> <span className="num text-xs text-ink-3">· {c ? day(c.date) : label === "then" ? day(from) : "today"}</span></dt>
+              <dt><span className="eyebrow">Profit on cost {label}</span> <span className="num text-xs text-ink-3">· {c ? day(c.date) : label === "then" ? "when written" : "today"}</span></dt>
               <dd className="num text-base sm:text-lg">
                 {c ? (
                   <>

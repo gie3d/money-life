@@ -23,7 +23,7 @@ export default async function EntryPage({ params }: PageProps<"/journal/[id]">) 
   const mine = await journalMoney(user.id, today, user.btcStandard);
   const everything = mine.isEverything(entry.accountIds);
   const end = entry.endDate && entry.endDate < today ? entry.endDate : today;
-  const trend = mine.trend(entry.date, end, entry.accountIds);
+  const trend = mine.trend(entry.date, end, entry.accountIds, entry.writtenOn);
   const mood = MOODS.find((m) => m.id === entry.mood);
 
   return (
@@ -40,7 +40,7 @@ export default async function EntryPage({ params }: PageProps<"/journal/[id]">) 
         </header>
         <div className="border-t border-line pt-4"><Markdown>{entry.body}</Markdown></div>
       </article>
-      <JournalTrend rows={trend.rows} assets={trend.assets} from={entry.date} to={end} everything={everything} currency={user.currency} then={mine.onCost(entry.accountIds, entry.date)} now={mine.onCost(entry.accountIds, today)} />
+      <JournalTrend rows={trend.rows} assets={trend.assets} from={entry.date} to={end} everything={everything} currency={user.currency} then={mine.onCost(entry.accountIds, entry.writtenOn)} now={mine.onCost(entry.accountIds, today)} />
       <div className="flex justify-end gap-2">
         <ConfirmDelete action={deleteEntry.bind(null, entry.id)} title="Delete this entry?" message="It will be gone for good." triggerLabel="Delete entry" triggerClassName="btn btn-quiet">Delete</ConfirmDelete>
         <Link href={`/journal/${entry.id}/edit`} className="btn">Edit</Link>

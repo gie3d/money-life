@@ -43,8 +43,11 @@ export async function journalMoney(userId: number, today: string, btcStandard = 
   const chosen = (ids: number[]) => (isEverything(ids) ? accounts.map((a) => a.id) : ids.filter((id) => known.has(id)));
 
   return {
-    /** How the assets an entry is about moved from `from` to `to` (capped at today): a row on each date something was recorded. */
-    trend(from: string, to: string, ids: number[]): { assets: TrendAsset[]; rows: TrendRow[] } {
+    /**
+     * How the assets an entry is about moved from `from` to `to` (capped at today): a row on each date something was
+     * recorded, and one on `also` (such as the day it was written) when that falls inside, so it can be marked.
+     */
+    trend(from: string, to: string, ids: number[], also?: string): { assets: TrendAsset[]; rows: TrendRow[] } {
       const end = to < today ? to : today;
       const pick = new Set(chosen(ids));
       const picked = accounts.filter((a) => pick.has(a.id));
@@ -60,6 +63,9 @@ export async function journalMoney(userId: number, today: string, btcStandard = 
         }
         return row;
       });
+      // Values hold until the next record, so a day in between repeats the row before it.
+      const before = also ? rows.findLast((r) => r.date <= also) : undefined;
+      if (also && before && before.date < also && also <= end) rows.splice(rows.indexOf(before) + 1, 0, { ...before, date: also });
       const held = per.filter(({ pts }) => pts.some((x) => x.value !== 0)).map(({ a }) => ({ id: a.id, name: a.name, color: a.categoryColor, categoryId: a.categoryId, category: a.categoryName }));
       return { assets: held, rows };
     },

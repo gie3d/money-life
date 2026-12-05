@@ -45,7 +45,7 @@ export default async function JournalPage() {
             const end = e.endDate && e.endDate < today ? e.endDate : today;
             const from = mine.worth(e.date, e.accountIds);
             const to = mine.worth(end, e.accountIds);
-            const then = mine.onCost(e.accountIds, e.date);
+            const then = mine.onCost(e.accountIds, e.writtenOn);
             const now = mine.onCost(e.accountIds, today);
             return (
               <li key={e.id}>
@@ -54,7 +54,7 @@ export default async function JournalPage() {
                     <span>{day(e.date)}{end > e.date && <> – {day(end)}</>}</span>
                     {from !== null && to !== null && end > e.date && <span>{money(from, user.currency)} → {money(to, user.currency)}{from > 0 && <span className={tone(to - from)}> ({pct((to - from) / from)})</span>}</span>}
                     {(then || now) && (
-                      <span title="Profit or loss against cost of the investments it is about: on the entry's date, then today">
+                      <span title="Profit or loss against cost of the investments it is about: on the day it was written, then today">
                         {then && <span className={`font-semibold ${tone(then.pl)}`}>{signedMoney(then.pl, user.currency)} ({pct(then.plPct)})</span>}
                         {then && now && now.date > then.date && " → "}
                         {now && now.date > (then?.date ?? "") && <span className={`font-semibold ${tone(now.pl)}`}>{signedMoney(now.pl, user.currency)} ({pct(now.plPct)})</span>}
