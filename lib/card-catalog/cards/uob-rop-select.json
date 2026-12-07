@@ -1,0 +1,46 @@
+{
+  "id": "uob-rop-select",
+  "issuer": "UOB",
+  "name": "UOB Royal Orchid Plus Select",
+  "network": "Visa",
+  "annualFee": { "amount": 4280, "vatIncluded": true, "firstYearFree": true, "confidence": "third_party" },
+  "waiver": { "type": "spend", "threshold": 300000, "confidence": "third_party", "note": "Can also call UOB to request a waiver." },
+  "rewardCurrency": "uob_rewards",
+  "earn": {
+    "base": { "spendPer": 20, "points": 1, "rounding": "unknown", "confidence": "official" },
+    "bonuses": [
+      {
+        "label": "2x on Thai Airways direct bookings (slip ≥ ฿30,000)",
+        "multiplier": 2,
+        "merchantGroups": ["thai_airways"],
+        "minSpend": { "amount": 30000, "per": "slip" },
+        "cap": { "period": "year", "spend": 210000 },
+        "confidence": "official"
+      }
+    ],
+    "exclusions": [
+      "Cash advance, balance transfer",
+      "E-wallet top-ups",
+      "Utilities (water, electricity, MCC 4900)",
+      "Mutual funds / LTF / RMF / unit-linked",
+      "Makro",
+      "Tax, fees, interest",
+      "Petrol above ฿20,000 / cycle; supermarket above ฿100,000 / cycle",
+      "From 2027-01-01: TrueMoney, 7-Eleven, transit (MCC 4111/4112/4131/4784), government MCCs, MCC 5199"
+    ]
+  },
+  "redemptions": [
+    { "to": "rop_mile", "points": 1, "get": 1, "minPoints": 1000, "label": "Transfer to Royal Orchid Plus (1,000-mile blocks)", "confidence": "user_confirmed" },
+    { "to": "thb", "points": 6, "get": 1, "label": "Pay with Points on Thai Airways / THAI Shop only", "confidence": "official" }
+  ],
+  "minIncomeMonthly": 30000,
+  "notes": [
+    "Former Citi Royal Orchid Plus Select, migrated to UOB (Citi points moved 1:1 to UOB Rewards).",
+    "Press reported standard UOB ROP cards moving to 1.75–2 points per mile from 2025-10-01; the cardholder confirmed 1:1 on this card (2026-12-07)."
+  ],
+  "sources": [
+    { "title": "UOB Royal Orchid Plus card", "url": "https://www.uob.co.th/personal-en/credit-cards/travel/royal-orchid-plus.page" },
+    { "title": "Citi ROP Select (legacy)", "url": "https://www.citibank.co.th/en/credit-cards/mileage/royal-orchid-plus-select" }
+  ],
+  "lastVerified": "2026-12-07"
+}

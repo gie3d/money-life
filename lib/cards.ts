@@ -1,5 +1,10 @@
+import { getProduct, type CardProduct } from "./card-catalog/index.ts";
+import { feeWindow, waiverProgress, type FeeWindow, type WaiverProgress } from "./card-waiver.ts";
 import { addMonths } from "./plan.ts";
-import type { CreditCard } from "./types.ts";
+import type { CardSpend, CreditCard } from "./types.ts";
+
+/** Today in Bangkok, where the banks' days are: UTC would still be yesterday until 7 in the morning. */
+export const bangkokToday = (now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(now);
 
 export const AUTOPAY = [
   { id: "manual", label: "I pay it myself" },
@@ -91,3 +96,20 @@ export const ordinal = (n: number) => {
   const s = n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
   return `${n}${s}`;
 };
+
+export type CardWaiver = { product: CardProduct; window: FeeWindow | null; progress: WaiverProgress | null };
+
+/**
+ * What the catalog knows about the card's yearly fee, and how far the spend logged on it goes toward waiving the next
+ * one. Null for a card not linked to the catalog. `window` and `progress` need a fee date and a fee to waive.
+ */
+export function cardWaiver(card: CreditCard, spends: CardSpend[], today: string): CardWaiver | null {
+  const product = getProduct(card.productId);
+  if (!product) return null;
+  const fee = card.status === "closed" ? null : nextFee(card, today);
+  const charged = (card.feeAmount ?? product.annualFee.amount) > 0;
+  if (!fee || !charged) return { product, window: null, progress: null };
+  const window = feeWindow(fee);
+  const own = spends.filter((s) => s.cardId === card.id);
+  return { product, window, progress: waiverProgress(product.waiver, own, window) };
+}

@@ -1,0 +1,23 @@
+{
+  "id": "uob-one",
+  "issuer": "UOB",
+  "name": "UOB ONE",
+  "annualFee": { "amount": 2140, "vatIncluded": true, "firstYearFree": true, "confidence": "third_party" },
+  "waiver": { "type": "spend", "threshold": 60000, "confidence": "third_party" },
+  "rewardCurrency": "thb",
+  "earn": {
+    "base": { "spendPer": 100, "points": 1, "rounding": "unknown", "confidence": "third_party" },
+    "bonuses": [
+      { "label": "5% on Grab / online / 7-Eleven / Watsons", "multiplier": 5, "merchantGroups": ["grab", "online"], "cap": { "period": "month", "points": 400, "shared": "uob-one-bonus" }, "confidence": "third_party" }
+    ],
+    "exclusions": ["Fuel and Makro don't earn the 1%"]
+  },
+  "redemptions": [{ "to": "thb", "points": 1, "get": 1, "label": "Cash back", "confidence": "third_party" }],
+  "minIncomeMonthly": 15000,
+  "notes": ["10% on BTS/MRT/Café Amazon and 5% on Grab/online/7-Eleven/Watsons share a ฿500/month cap, domestic only.", "1% on other spend capped at ฿2,000 per statement."],
+  "sources": [
+    { "title": "Trip.com: cashback cards 2569", "url": "https://th.trip.com/guide/info/credit-card-cashback.html" },
+    { "title": "CardGuru: best cashback cards 2026", "url": "https://cardguruth.com/best/cashback/" }
+  ],
+  "lastVerified": "2026-12-07"
+}

@@ -1,0 +1,39 @@
+{
+  "id": "bbl-airasia",
+  "issuer": "BBL",
+  "name": "Bangkok Bank AirAsia Platinum Mastercard",
+  "network": "Mastercard",
+  "annualFee": { "amount": 3210, "vatIncluded": true, "firstYearFree": true, "confidence": "third_party" },
+  "waiver": { "type": "spend", "threshold": 5000, "confidence": "third_party" },
+  "rewardCurrency": "airasia_point",
+  "earn": {
+    "base": { "spendPer": 20, "points": 1, "rounding": "unknown", "confidence": "official" },
+    "bonuses": [
+      { "label": "3x on airasia.com / AirAsia MOVE bookings", "multiplier": 3, "merchantGroups": ["airasia"], "cap": { "period": "cycle", "points": 1000 }, "confidence": "third_party" },
+      {
+        "label": "5x overseas foreign-currency spend (needs ≥ ฿15,000 FX in the month)",
+        "multiplier": 5,
+        "merchantGroups": ["overseas_fx"],
+        "minSpend": { "amount": 15000, "per": "month" },
+        "cap": { "period": "month", "points": 3000 },
+        "validFrom": "2026-08-01",
+        "validTo": "2027-07-31",
+        "confidence": "official"
+      }
+    ],
+    "exclusions": []
+  },
+  "redemptions": [
+    { "to": "thb", "points": 100, "get": 7.5, "minPoints": 100, "label": "Pay for AirAsia flights / SNAP", "confidence": "official" }
+  ],
+  "notes": [
+    "AirAsia Platinum member status in year 1; keep it with ฿100,000/yr spend incl. ฿5,000 at AirAsia (status, not the fee waiver).",
+    "Up to 10x on AirAsia for Platinum-tier members."
+  ],
+  "sources": [
+    { "title": "Bangkok Bank AirAsia card", "url": "https://www.bangkokbank.com/en/Personal/Cards/Credit-Cards/Bangkok-Bank-AirAsia-Credit-Card" },
+    { "title": "AirAsia newsroom: card relaunch", "url": "https://newsroom.airasia.com/news/2026/7/22/thai-airasia-and-airasia-rewards-partner-with-bangkok-bank-to-unveil-enhanced-airasia-platinum-mastercard" },
+    { "title": "Trip.com: BBL AirAsia card review", "url": "https://th.trip.com/guide/info/bangkok-bank-airasia-credit-card.html" }
+  ],
+  "lastVerified": "2026-12-07"
+}

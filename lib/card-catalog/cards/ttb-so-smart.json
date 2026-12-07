@@ -1,0 +1,21 @@
+{
+  "id": "ttb-so-smart",
+  "issuer": "ttb",
+  "name": "ttb so smart",
+  "annualFee": { "amount": 0, "vatIncluded": true, "firstYearFree": true, "confidence": "third_party" },
+  "waiver": { "type": "free_for_life", "confidence": "third_party" },
+  "rewardCurrency": "thb",
+  "earn": {
+    "base": { "spendPer": 100, "points": 1, "rounding": "unknown", "confidence": "third_party" },
+    "bonuses": [],
+    "exclusions": ["Insurance", "Mutual funds", "Utilities (MCC 4900)", "Tax", "7-Eleven", "Fuel", "Public transport"]
+  },
+  "redemptions": [{ "to": "thb", "points": 1, "get": 1, "label": "1% cash back (paid into ttb no fixed account)", "confidence": "third_party" }],
+  "minIncomeMonthly": 15000,
+  "notes": ["Cash back capped at ฿2,000 per statement cycle."],
+  "sources": [
+    { "title": "CardGuru: best cashback cards 2026", "url": "https://cardguruth.com/best/cashback/" },
+    { "title": "Trip.com: cashback cards 2569", "url": "https://th.trip.com/guide/info/credit-card-cashback.html" }
+  ],
+  "lastVerified": "2026-12-07"
+}

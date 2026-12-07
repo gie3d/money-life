@@ -1,0 +1,24 @@
+{
+  "id": "ktc-rop-visa-platinum",
+  "issuer": "KTC",
+  "name": "KTC Royal Orchid Plus Visa Platinum",
+  "network": "Visa",
+  "annualFee": { "amount": 0, "vatIncluded": true, "firstYearFree": true, "confidence": "official" },
+  "waiver": { "type": "free_for_life", "confidence": "official", "note": "No joining or annual fee for the main card." },
+  "rewardCurrency": "ktc_rop_point",
+  "earn": {
+    "base": { "spendPer": 25, "points": 1, "rounding": "unknown", "confidence": "official" },
+    "bonuses": [],
+    "exclusions": ["Usual KTC exclusions (cash advance, e-wallet top-ups, fees, interest, etc.)"]
+  },
+  "redemptions": [
+    { "to": "rop_mile", "points": 2, "get": 1, "label": "Transfer to Royal Orchid Plus (2 KTC ROP = 1 mile)", "confidence": "official" }
+  ],
+  "minIncomeMonthly": 15000,
+  "notes": ["KTC ROP points never expire and can only become ROP miles.", "Extra 500 miles once you reach 5,000 flown miles on fares paid with the card.", "Works out to ฿50 per mile: half the rate of UOB ROP Select at 1:1."],
+  "sources": [
+    { "title": "KTC ROP Visa Platinum", "url": "https://www.ktc.co.th/credit-card/co-branded/ktc-royal-orchid-plus-visa-platinum" },
+    { "title": "checkraka: KTC ROP Visa Platinum", "url": "https://www.checkraka.com/creditcard/ktc/1438171/" }
+  ],
+  "lastVerified": "2026-12-07"
+}

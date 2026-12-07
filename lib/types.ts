@@ -239,6 +239,21 @@ export type CreditCard = {
   expires: string | null;
   status: "active" | "cancel" | "closed";
   note: string | null;
+  /** The product in the card catalog (lib/card-catalog), if the card is one it knows. */
+  productId: string | null;
+  pointsBalance: number | null;
+};
+
+/** Something put on a card, logged only to follow its fee waiver. Always in baht, like the catalog's rules. */
+export type CardSpend = {
+  id: number;
+  cardId: number;
+  spentOn: string;
+  amount: number;
+  /** How many purchases this entry stands for. */
+  transactions: number;
+  merchantGroup: string | null;
+  note: string | null;
 };
 
 /** Money to build up by a date. The assets in `accountIds` count towards it; the plan is in its versions. */

@@ -1,0 +1,27 @@
+{
+  "id": "thai-amex-platinum",
+  "issuer": "Amex",
+  "name": "THAI American Express Platinum",
+  "network": "Amex",
+  "annualFee": { "amount": 5350, "vatIncluded": true, "firstYearFree": false, "confidence": "official" },
+  "waiver": { "type": "none", "confidence": "third_party", "note": "No waiver found in the 2026 terms." },
+  "rewardCurrency": "thai_amex_point",
+  "earn": {
+    "base": { "spendPer": 25, "points": 2, "rounding": "unknown", "confidence": "official" },
+    "bonuses": [
+      { "label": "2x on Thai Airways", "multiplier": 2, "merchantGroups": ["thai_airways"], "confidence": "official" },
+      { "label": "2x overseas (first ฿100,000 / year)", "multiplier": 2, "merchantGroups": ["overseas_fx"], "cap": { "period": "year", "spend": 100000 }, "validTo": "2026-12-31", "confidence": "official" }
+    ],
+    "exclusions": ["Usual Amex exclusions"]
+  },
+  "redemptions": [
+    { "to": "rop_mile", "points": 2, "get": 1, "label": "Convert to Royal Orchid Plus (2 points = 1 mile)", "confidence": "official" },
+    { "to": "thb", "points": 6, "get": 1, "minPoints": 3000, "label": "THAI Cash Reward (3,000 points = ฿500)", "confidence": "official" }
+  ],
+  "notes": ["Points never expire.", "Bonus 90,000 miles once you convert 250,000+ miles in a calendar year.", "Up to ฿1,000 statement credit per year on THAI tickets.", "Amex is accepted at fewer Thai shops than Visa/Mastercard."],
+  "sources": [
+    { "title": "Amex: THAI Platinum Credit Card", "url": "https://www.americanexpress.com/th/en/credit-cards/thai-platinum-credit-card/" },
+    { "title": "Amex newsroom: THAI cobrand refresh", "url": "https://www.americanexpress.com/en-us/newsroom/articles/apac/amex-thai-airways-refresh-cobrand-card-more-miles-exclusive-travel-privileges.html" }
+  ],
+  "lastVerified": "2026-12-07"
+}
