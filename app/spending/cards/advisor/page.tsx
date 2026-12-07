@@ -39,8 +39,8 @@ export default async function AdvisorPage({ searchParams }: PageProps<"/spending
         id: String(card.id),
         label: cardLabel(card),
         product: w.product,
-        // What you entered wins over the catalog: banks change fees.
-        feeAmount: card.feeAmount ?? w.product.annualFee.amount,
+        // What you entered wins over the catalog (banks change fees), unless it's shown in another currency than baht.
+        feeAmount: user.currency === "THB" && card.feeAmount !== null ? card.feeAmount : w.product.annualFee.amount,
         waiver: w.progress,
         waiverDeadline: w.window?.deadline ?? null,
       })), PROMOTIONS, goal, valuations)
