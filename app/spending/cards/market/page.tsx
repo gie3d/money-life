@@ -75,6 +75,7 @@ export default async function MarketPage() {
         extras={SPEND_BUCKETS.filter((b) => EXTRA_KEYS.includes(b.key)).map((b) => ({ key: b.key, label: b.label, amount: prefs.extraSpend[b.key] ?? 0 }))}
         goals={Object.entries(GOALS).map(([key, label]) => ({ key, label }))}
         goal={prefs.goal}
+        aiPerDay={prefs.aiPerDay}
         valuations={Object.entries(ADJUSTABLE_VALUATIONS).map(([key, v]) => ({ key, label: v.label, hint: v.hint, value: valuations[key as keyof typeof ADJUSTABLE_VALUATIONS] }))}
       />
       {months.length > 0 && (

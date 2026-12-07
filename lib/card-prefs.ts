@@ -33,6 +33,8 @@ export const cardPrefsSchema = z.object({
   categoryBuckets: z.record(z.string(), z.enum([...bucketKeys, OFF_CARD])).default({}),
   /** Monthly spend that isn't an everyday category, such as flights. */
   extraSpend: z.partialRecord(z.enum(bucketKeys), money).default({}),
+  /** How many purchases a day may be read by the AI ("Describe the purchase"); 0 turns it off. */
+  aiPerDay: z.number().int().min(0).max(500).default(50),
 });
 export type CardPrefs = z.infer<typeof cardPrefsSchema>;
 

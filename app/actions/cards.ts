@@ -168,7 +168,10 @@ export async function saveCardPrefs(_: FormState, form: FormData): Promise<FormS
   const { rows } = await pool.query("SELECT id FROM spending_categories WHERE user_id = $1", [user.id]);
   const own = new Set(rows.map((r) => String(r.id)));
   for (const id of Object.keys(categoryBuckets)) if (!own.has(id)) delete categoryBuckets[id];
-  const parsed = cardPrefsSchema.safeParse({ goal: text(form, "goal") || "best", categoryBuckets, extraSpend, valuations });
+  const aiRaw = text(form, "aiPerDay");
+  const aiPerDay = aiRaw === "" ? undefined : Number(aiRaw);
+  if (aiPerDay !== undefined && !(Number.isInteger(aiPerDay) && aiPerDay >= 0 && aiPerDay <= 500)) return { error: "AI reads a day must be a whole number from 0 to 500." };
+  const parsed = cardPrefsSchema.safeParse({ goal: text(form, "goal") || "best", categoryBuckets, extraSpend, valuations, aiPerDay });
   if (!parsed.success) return { error: "Some settings weren't valid. Check the amounts and try again." };
   await pool.query("UPDATE users SET card_prefs = $2 WHERE id = $1", [user.id, JSON.stringify(parsed.data)]);
   revalidatePath(PATH, "layout");

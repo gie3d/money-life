@@ -115,3 +115,18 @@ assert.deepEqual(profile, { dining: 4000, general: 500, thai_airways: 4000 });
 assert.equal(averages.get(3), 20000 / 3);
 
 console.log("cards ok");
+
+// AI privacy: lib/card-ai.ts may only reach the SDK, zod and the static catalog lists, and its request carries the
+// typed sentence alone. Any import of user data, or a user id / metadata in the request, fails here.
+{
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../lib/card-ai.ts", import.meta.url), "utf8");
+  const imports = [...src.matchAll(/^import\s.*?from\s+"([^"]+)"|^import\s+"([^"]+)"/gm)].map((m) => m[1] ?? m[2]);
+  const allowed = ["server-only", "node:fs", "@anthropic-ai/sdk", "@anthropic-ai/sdk/helpers/zod", "zod", "./card-catalog/schema.ts"];
+  for (const i of imports) assert.ok(allowed.includes(i), `lib/card-ai.ts must not import ${i}`);
+  assert.match(src, /messages: \[\{ role: "user", content: input \}\]/);
+  assert.doesNotMatch(src, /metadata|user_id/);
+  assert.equal(readCardPrefs({}).aiPerDay, 50);
+  assert.equal(readCardPrefs({ aiPerDay: -1 }).aiPerDay, 50); // a bad stored value falls back to defaults
+}
+console.log("card AI privacy guard ok");

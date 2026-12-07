@@ -12,13 +12,14 @@ type Option = { key: string; label: string };
  * What the market comparison works from: which kind of card spend each everyday category is, monthly spend that isn't
  * an everyday category, the goal, and what reward points are worth.
  */
-export default function CardPrefsForm({ categories, buckets, extras, goals, goal, valuations }: {
+export default function CardPrefsForm({ categories, buckets, extras, goals, goal, valuations, aiPerDay }: {
   categories: { id: number; name: string; average: string; bucket: string }[];
   buckets: Option[];
   extras: { key: string; label: string; amount: number }[];
   goals: Option[];
   goal: string;
   valuations: { key: string; label: string; hint: string; value: number }[];
+  aiPerDay: number;
 }) {
   const [state, action, pending] = useActionState<FormState | { ok: true }, FormData>(async (prev, form) => {
     const result = await saveCardPrefs(undefined, form);
@@ -75,6 +76,12 @@ export default function CardPrefsForm({ categories, buckets, extras, goals, goal
           </label>
         ))}
       </fieldset>
+
+      <label className="block max-w-xs space-y-1.5">
+        <span className="eyebrow">AI reads a day</span>
+        <input name="aiPerDay" type="number" min={0} max={500} step={1} defaultValue={aiPerDay} className="field num" />
+        <p className="text-xs text-ink-3">For &ldquo;Describe the purchase&rdquo; on Which card to use?. 0 turns it off.</p>
+      </label>
 
       {state && "error" in state && state.error && <p role="alert" className="rounded-xl bg-miss-soft px-3 py-2 text-sm font-medium text-miss-text">{state.error}</p>}
       {state && "ok" in state && <Saved />}

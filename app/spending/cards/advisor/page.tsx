@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SectionTabs from "@/components/SectionTabs";
 import { baht, CardPages } from "@/components/CardBits";
+import DescribePurchaseForm from "@/components/DescribePurchaseForm";
+import { aiEnabled, MAX_INPUT_CHARS } from "@/lib/card-ai";
 import { recommend, type Goal, type Purchase } from "@/lib/card-advisor";
 import { MERCHANT_GROUPS, PROMOTIONS, PURCHASE_CATEGORIES, type MerchantGroup, type PurchaseCategory } from "@/lib/card-catalog";
 import { GOALS, valuationsFor } from "@/lib/card-prefs";
@@ -26,6 +28,9 @@ export default async function AdvisorPage({ searchParams }: PageProps<"/spending
   const installment = one(sp.installment) === "1";
   const goal = (one(sp.goal) in GOALS ? one(sp.goal) : prefs.goal) as Goal;
   const valuations = valuationsFor(prefs);
+  // What the AI understood, shown so a misread is easy to spot and fix in the form.
+  const read = one(sp.read).slice(0, 120);
+  const showAi = aiEnabled() && prefs.aiPerDay > 0;
 
   // Only cards in use that the catalog knows can be scored.
   const usable = cards.filter((c) => c.status !== "closed").flatMap((c) => {
@@ -62,6 +67,9 @@ export default async function AdvisorPage({ searchParams }: PageProps<"/spending
           None of your cards is linked to the card catalog yet. Edit a card on <Link href="/spending/cards" className="text-brand hover:underline">Credit cards</Link> and pick it from &ldquo;Card in the catalog&rdquo;.
         </p>
       ) : (
+        <>
+        {showAi && <DescribePurchaseForm goal={goal} maxLength={MAX_INPUT_CHARS} />}
+        {read && <p className="-mb-2 text-sm text-ink-2">Read as: <span className="font-semibold">{read}</span>. Check the fields below.</p>}
         <form method="get" className="card space-y-4 p-5 sm:p-6">
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="block space-y-1.5">
@@ -99,6 +107,7 @@ export default async function AdvisorPage({ searchParams }: PageProps<"/spending
           <button className="btn">Compare my cards</button>
           {unknown > 0 && <p className="text-xs text-ink-3">{unknown} card{unknown === 1 ? " isn't" : "s aren't"} in the catalog and can&apos;t be compared.</p>}
         </form>
+        </>
       )}
 
       {results.length > 0 && (
