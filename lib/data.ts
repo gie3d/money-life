@@ -2,7 +2,8 @@ import "server-only";
 import { btcFx } from "./btc";
 import { pool } from "./db";
 import { convertTrades, deriveTrades } from "./investment";
-import type { Account, Bill, Goal, GoalVersion, Category, CreditCard, Entry, Frequency, JournalEntry, Plan, PlanAllocation, PlanItem, PricePoint, MonthlyIncome, MonthlyNote, MonthlySpending, Spending, SpendingCategory, Tier, Total, Trade, Transfer } from "./types";
+import { readCardPrefs, type CardPrefs } from "./card-prefs";
+import type { Account, Bill, Goal, GoalVersion, Category, CardSpend, CreditCard, Entry, Frequency, JournalEntry, Plan, PlanAllocation, PlanItem, PricePoint, MonthlyIncome, MonthlyNote, MonthlySpending, Spending, SpendingCategory, Tier, Total, Trade, Transfer } from "./types";
 
 /* Every query takes the user id and filters on it: an id in a URL or form is never trusted by itself. */
 
@@ -239,7 +240,8 @@ export async function listBills(userId: number): Promise<Bill[]> {
 export async function listCards(userId: number): Promise<CreditCard[]> {
   const { rows } = await pool.query(
     `SELECT id, bank, name, last4, statement_day, due_day, last_paid::text AS last_paid, credit_limit, fee_amount,
-            fee_date::text AS fee_date, fee_waiver, autopay, account_id, to_char(expires, 'YYYY-MM') AS expires, status, note
+            fee_date::text AS fee_date, fee_waiver, autopay, account_id, to_char(expires, 'YYYY-MM') AS expires, status, note,
+            product_id, points_balance
      FROM credit_cards WHERE user_id = $1
      ORDER BY status = 'closed', lower(bank), lower(name), id`,
     [userId],
@@ -253,7 +255,29 @@ export async function listCards(userId: number): Promise<CreditCard[]> {
     feeDate: (r.fee_date as string | null) ?? null, feeWaiver: (r.fee_waiver as string | null) ?? null,
     autopay: r.autopay as CreditCard["autopay"], accountId: r.account_id === null ? null : Number(r.account_id),
     expires: (r.expires as string | null) ?? null, status: r.status as CreditCard["status"], note: (r.note as string | null) ?? null,
+    productId: (r.product_id as string | null) ?? null, pointsBalance: r.points_balance === null ? null : Number(r.points_balance),
   }));
+}
+
+/** What was logged on the user's cards (or on one), newest first. In baht: BTC Standard doesn't convert it. */
+export async function listCardSpend(userId: number, cardId?: number): Promise<CardSpend[]> {
+  const { rows } = await pool.query(
+    `SELECT s.id, s.card_id, s.spent_on::text AS spent_on, s.amount, s.transactions, s.merchant_group, s.note
+     FROM card_spend s JOIN credit_cards c ON c.id = s.card_id
+     WHERE c.user_id = $1 AND ($2::bigint IS NULL OR s.card_id = $2)
+     ORDER BY s.spent_on DESC, s.id DESC`,
+    [userId, cardId ?? null],
+  );
+  return rows.map((r) => ({
+    id: Number(r.id), cardId: Number(r.card_id), spentOn: r.spent_on as string, amount: Number(r.amount),
+    transactions: Number(r.transactions), merchantGroup: (r.merchant_group as string | null) ?? null, note: (r.note as string | null) ?? null,
+  }));
+}
+
+/** The card advisor's settings, checked (defaults where missing or bad). */
+export async function getCardPrefs(userId: number): Promise<CardPrefs> {
+  const { rows } = await pool.query("SELECT card_prefs FROM users WHERE id = $1", [userId]);
+  return readCardPrefs(rows[0]?.card_prefs);
 }
 
 /** The user's goals, oldest first, each with the assets that count towards it. */

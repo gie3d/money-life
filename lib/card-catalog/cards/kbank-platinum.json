@@ -1,0 +1,23 @@
+{
+  "id": "kbank-platinum",
+  "issuer": "KBank",
+  "name": "KBank Platinum",
+  "annualFee": { "amount": 1050, "vatIncluded": false, "firstYearFree": true, "confidence": "conflict" },
+  "waiver": { "type": "transactions", "threshold": 12, "confidence": "third_party", "note": "At least 12 transactions per year." },
+  "rewardCurrency": "k_point",
+  "earn": {
+    "base": { "spendPer": 25, "points": 1, "rounding": "per_transaction_floor", "confidence": "third_party" },
+    "bonuses": [],
+    "exclusions": ["Insurance", "Cash advance", "Utilities", "Tax, fees, interest"]
+  },
+  "redemptions": [
+    { "to": "rop_mile", "points": 4, "get": 1, "minPoints": 20000, "label": "Transfer to Royal Orchid Plus", "confidence": "third_party" },
+    { "to": "thb", "points": 12, "get": 1, "label": "Statement credit / K PLUS (1,200 = ฿100)", "confidence": "third_party" }
+  ],
+  "notes": ["Fee sources conflict: ฿1,050 (savcurv) vs ฿3,500 (thai-ins). KBank introduced a new fee schedule from 2025-11-01."],
+  "sources": [
+    { "title": "savcurv: Visa Platinum KBank", "url": "https://www.savcurv.com/credit-card/visa-platinum-kbank/" },
+    { "title": "thai-ins: KBank Visa Platinum", "url": "https://thai-ins.com/creditcard/kbank-visa-platinum-credit-card/" }
+  ],
+  "lastVerified": "2026-12-07"
+}

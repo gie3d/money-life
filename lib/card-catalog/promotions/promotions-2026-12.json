@@ -1,0 +1,71 @@
+[
+  {
+    "id": "uob-iphone18-installment-4pct",
+    "title": "UOB: 4% cash back on iPhone 18 Pro / iPhone Duo with 0% installment (10 months)",
+    "kind": "cashback",
+    "issuer": "UOB",
+    "categories": ["smartphone"],
+    "shops": ["Studio7", "BaNANA", "Power Buy", "Apple Store", "AIS", "True", "TG Fone", "Jaymart", "IT City", "JIB", "Advice"],
+    "requiresInstallment": true,
+    "cashbackPercent": 4,
+    "cashbackCap": 12000,
+    "registration": "SMS 18ND <space> last 12 card digits to 4545111",
+    "validFrom": "2026-11-01",
+    "validTo": "2026-12-31",
+    "notes": ["UOB Reserve / Infinite get 8%.", "Cap ฿12,000 per cardholder for the whole campaign.", "Whether the standard iPhone 18 qualifies is unclear."],
+    "confidence": "third_party",
+    "sources": [
+      { "title": "UOB iPhone 18 promotion", "url": "https://uob.co.th/personal/credit-cards/promotions/it-gadget/iphone18.page" },
+      { "title": "True: iPhone 18 bank promotions", "url": "https://www.true.th/promotion/devices/iphone-18-pro-bank-promotion" }
+    ]
+  },
+  {
+    "id": "kbank-iphone18-installment-3pct",
+    "title": "KBank: 3% cash back on iPhone 18 Pro / iPhone Duo with 0% installment (10 months)",
+    "kind": "cashback",
+    "issuer": "KBank",
+    "categories": ["smartphone"],
+    "shops": ["Leading phone shops in store", "Online: AIS, True-Dtac, JIB, TG Fone"],
+    "requiresInstallment": true,
+    "cashbackPercent": 3,
+    "cashbackCap": 2000,
+    "registration": "SMS NIP <space> last 12 card digits to 4545888",
+    "validFrom": "2026-09-12",
+    "validTo": "2027-01-31",
+    "notes": ["One source caps the cash back at ฿2,000, another gives no cap: using ฿2,000 to be safe.", "Extra 15% possible by redeeming K Points equal to the amount (SMS IP)."],
+    "confidence": "conflict",
+    "sources": [
+      { "title": "Thansettakij: iPhone 18 promos by bank", "url": "https://www.thansettakij.com/technology/669139" },
+      { "title": "True: iPhone 18 bank promotions", "url": "https://www.true.th/promotion/devices/iphone-18-pro-bank-promotion" }
+    ]
+  },
+  {
+    "id": "bbl-iphone18-mpoint-30pct",
+    "title": "Bangkok Bank M card: 30% cash back by redeeming M Points worth 2× the price",
+    "kind": "info",
+    "issuer": "BBL",
+    "eligibleProducts": ["bbl-m-live-platinum"],
+    "categories": ["smartphone"],
+    "requiresInstallment": true,
+    "minSpend": 10000,
+    "registration": "SMS BSNI30 <space> 16-digit card number to 4712008",
+    "validFrom": "2026-09-11",
+    "validTo": "2027-02-28",
+    "notes": ["Needs M Points worth about 2× the price (≈ 2 points per baht). Worth it only if you hold that many points."],
+    "confidence": "third_party",
+    "sources": [{ "title": "True: iPhone 18 bank promotions", "url": "https://www.true.th/promotion/devices/iphone-18-pro-bank-promotion" }]
+  },
+  {
+    "id": "kbank-onesiam-20pct-redeem",
+    "title": "ONESIAM card: redeem 5,000 K Points for 20% cash back at ONESIAM malls",
+    "kind": "info",
+    "issuer": "KBank",
+    "eligibleProducts": ["kbank-onesiam-signature"],
+    "merchantGroups": ["onesiam"],
+    "validFrom": "2026-08-01",
+    "validTo": "2026-12-31",
+    "notes": ["Paid by EDC at the mall; each slip must be at least the points redeemed; excludes gift cards, gold, online."],
+    "confidence": "third_party",
+    "sources": [{ "title": "savcurv: ONESIAM KBank Visa Signature", "url": "https://www.savcurv.com/credit-card/onesiam-kbank-visa-signature/" }]
+  }
+]

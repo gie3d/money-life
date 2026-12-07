@@ -1,0 +1,32 @@
+{
+  "id": "uob-grab",
+  "issuer": "UOB",
+  "name": "UOB Grab",
+  "annualFee": { "amount": 2140, "vatIncluded": true, "firstYearFree": true, "confidence": "third_party" },
+  "waiver": { "type": "spend", "threshold": 60000, "confidence": "third_party" },
+  "rewardCurrency": "uob_rewards",
+  "earn": {
+    "base": { "spendPer": 25, "points": 1, "rounding": "unknown", "confidence": "official" },
+    "bonuses": [
+      { "label": "10x on Grab (card set as primary in Grab app)", "multiplier": 10, "merchantGroups": ["grab"], "cap": { "period": "cycle", "spend": 5000 }, "confidence": "official" },
+      { "label": "3x on dining", "multiplier": 3, "merchantGroups": ["dining"], "cap": { "period": "cycle", "spend": 10000, "shared": "uob-grab-3x" }, "confidence": "official" },
+      { "label": "3x online (Thai merchants)", "multiplier": 3, "merchantGroups": ["online"], "cap": { "period": "cycle", "spend": 10000, "shared": "uob-grab-3x" }, "confidence": "official" },
+      { "label": "3x department store / fashion", "multiplier": 3, "merchantGroups": ["department_store"], "cap": { "period": "cycle", "spend": 10000, "shared": "uob-grab-3x" }, "confidence": "third_party" }
+    ],
+    "exclusions": ["Cash advance", "E-wallet top-ups", "Utilities", "Insurance", "Petrol", "Makro", "Funds / unit-linked", "Same 2027-01-01 MCC exclusions as other UOB cards"]
+  },
+  "redemptions": [
+    { "to": "thb", "points": 8, "get": 1, "label": "Pay with Points on Grab (until 2026-12-31)", "validTo": "2026-12-31", "confidence": "third_party" },
+    { "to": "thb", "points": 11, "get": 1, "label": "Pay with Points: dining/online/fashion/department store (until 2026-12-31)", "validTo": "2026-12-31", "confidence": "third_party" },
+    { "to": "thb", "points": 10, "get": 1, "label": "Pay with Points on Grab (from 2027)", "validFrom": "2027-01-01", "confidence": "third_party" },
+    { "to": "thb", "points": 12, "get": 1, "label": "Pay with Points: other eligible spend (from 2027)", "validFrom": "2027-01-01", "confidence": "third_party" },
+    { "to": "thb", "points": 10, "get": 1, "label": "GrabFood discount code (1,000 pts = ฿100)", "confidence": "official" }
+  ],
+  "minIncomeMonthly": 15000,
+  "notes": ["Birthday month: 20x on Grab, up to 240 points."],
+  "sources": [
+    { "title": "UOB Grab card", "url": "https://www.uob.co.th/personal-en/credit-cards/rewards/uob-grab-credit-card.page" },
+    { "title": "Grab help: UOB Grab card", "url": "https://help.grab.com/passenger/en-th/360029025852" }
+  ],
+  "lastVerified": "2026-12-07"
+}

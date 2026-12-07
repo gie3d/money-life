@@ -1,0 +1,30 @@
+{
+  "id": "kbank-onesiam-signature",
+  "issuer": "KBank",
+  "name": "ONESIAM KBank Visa Signature",
+  "network": "Visa",
+  "annualFee": { "amount": 4000, "vatIncluded": false, "firstYearFree": true, "confidence": "third_party" },
+  "waiver": { "type": "spend_at", "threshold": 30000, "merchantGroups": ["onesiam"], "confidence": "third_party" },
+  "rewardCurrency": "k_point",
+  "earn": {
+    "base": { "spendPer": 25, "points": 1, "rounding": "per_transaction_floor", "confidence": "third_party" },
+    "bonuses": [],
+    "exclusions": ["Insurance", "Cash advance", "Utilities", "Tax, fees, interest", "Mutual funds", "Foreign-registered online merchants", "Petrol and supermarket earn max 800 points / cycle each"]
+  },
+  "redemptions": [
+    { "to": "rop_mile", "points": 4, "get": 1, "minPoints": 20000, "label": "Transfer to Royal Orchid Plus", "confidence": "third_party" },
+    { "to": "thb", "points": 12, "get": 1, "label": "Statement credit / K PLUS (1,200 = ฿100)", "confidence": "third_party" },
+    { "to": "thb", "points": 10, "get": 1, "label": "Pay at partner EDC (1,000 = ฿100)", "confidence": "third_party" }
+  ],
+  "minIncomeMonthly": 70000,
+  "notes": [
+    "6 hours free parking at Siam Piwat malls (primary card, once per day).",
+    "A 2x bonus at Siam Piwat malls is claimed by one site and contradicted by another: not modelled.",
+    "Until 2026-12-31: redeem 5,000 K Points for 20% cash back on ONESIAM-mall slips."
+  ],
+  "sources": [
+    { "title": "savcurv: ONESIAM KBank Visa Signature", "url": "https://www.savcurv.com/credit-card/onesiam-kbank-visa-signature/" },
+    { "title": "checkraka: ONESIAM KBank Visa Signature", "url": "https://www.checkraka.com/creditcard/kbank/1449658/" }
+  ],
+  "lastVerified": "2026-12-07"
+}

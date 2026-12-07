@@ -16,11 +16,41 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** A card from the catalog, as the form offers it. Amounts are in baht. */
+export type ProductOption = { id: string; issuer: string; name: string; fee: number; waiver: string | null };
+
+/** Picking a catalog card fills in what the catalog knows, but never over something already typed. */
+function fillFromProduct(select: HTMLSelectElement, products: ProductOption[]) {
+  const product = products.find((p) => p.id === select.value);
+  const form = select.form;
+  if (!product || !form) return;
+  const set = (name: string, value: string) => {
+    const el = form.elements.namedItem(name);
+    if ((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.value.trim() === "") el.value = value;
+  };
+  set("bank", product.issuer);
+  set("name", product.name);
+  if (product.fee > 0) set("fee_amount", String(product.fee));
+  if (product.waiver) set("fee_waiver", product.waiver);
+}
+
 /** The inputs of a credit card, blank for a new one or filled from `card` when editing. */
-export default function CardFields({ currency, card, banks, accounts }: { currency: string; card?: CreditCard; banks: string[]; accounts: PayFrom[] }) {
+export default function CardFields({ currency, card, banks, accounts, products }: { currency: string; card?: CreditCard; banks: string[]; accounts: PayFrom[]; products: ProductOption[] }) {
   return (
     <div className="space-y-5">
       <Section title="The card">
+        <label className="block space-y-1.5 sm:col-span-2">
+          <span className="eyebrow">Card in the catalog (optional)</span>
+          <select name="product_id" defaultValue={card?.productId ?? ""} onChange={(e) => fillFromProduct(e.currentTarget, products)} className="field">
+            <option value="">Not in the list</option>
+            {groupBy(products, (p) => p.issuer).map(({ key, items }) => (
+              <optgroup key={key} label={key}>
+                {items.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </optgroup>
+            ))}
+          </select>
+          <p className="text-xs text-ink-3">Picking one fills in the empty fields below and turns on fee-waiver tracking and the card advisor. What you type still wins.</p>
+        </label>
         <label className="block space-y-1.5">
           <span className="eyebrow">Bank</span>
           <input name="bank" required list="card-banks" defaultValue={card?.bank} placeholder="e.g. KBank" className="field" />
@@ -42,6 +72,10 @@ export default function CardFields({ currency, card, banks, accounts }: { curren
         <label className="block space-y-1.5">
           <span className="eyebrow">Credit limit ({currency}, optional)</span>
           <NumberInput name="credit_limit" placeholder="0" defaultValue={card?.creditLimit != null ? plainNumber(card.creditLimit) : ""} className="field" />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="eyebrow">Points balance (optional)</span>
+          <input name="points_balance" inputMode="numeric" defaultValue={card?.pointsBalance ?? ""} placeholder="e.g. 12500" className="field num" />
         </label>
         <label className="block space-y-1.5">
           <span className="eyebrow">Status</span>

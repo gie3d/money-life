@@ -1,0 +1,40 @@
+{
+  "id": "bbl-m-live-platinum",
+  "issuer": "BBL",
+  "name": "Bangkok Bank M LIVE Visa Platinum",
+  "network": "Visa",
+  "annualFee": { "amount": 1070, "vatIncluded": true, "firstYearFree": false, "confidence": "third_party" },
+  "waiver": { "type": "spend", "threshold": 10000, "confidence": "third_party", "note": "Primary + supplementary spend combined." },
+  "rewardCurrency": "m_point",
+  "earn": {
+    "base": { "spendPer": 25, "points": 1, "rounding": "unknown", "confidence": "third_party" },
+    "bonuses": [
+      { "label": "3x at The Mall Group stores", "multiplier": 3, "merchantGroups": ["the_mall_group"], "confidence": "third_party" },
+      { "label": "2x at Power Mall", "multiplier": 2, "merchantGroups": ["power_mall"], "confidence": "third_party" }
+    ],
+    "exclusions": ["Cash advance", "Tax, fees, interest", "Utilities", "Petrol above ฿15,000 / cycle", "Non-group supermarkets above ฿20,000 / cycle", "School fees"]
+  },
+  "redemptions": [
+    { "to": "rop_mile", "points": 4, "get": 1, "minPoints": 4000, "label": "4,000 M = 1,000 ROP miles", "confidence": "third_party" },
+    { "to": "airasia_point", "points": 1, "get": 1, "minPoints": 1000, "label": "1,000 M = 1,000 AirAsia points", "confidence": "third_party" },
+    { "to": "flyerbonus_point", "points": 3, "get": 1, "minPoints": 1500, "label": "1,500 M = 500 FlyerBonus", "confidence": "third_party" },
+    { "to": "thb", "points": 8, "get": 1, "minPoints": 800, "label": "800 M = ฿100 coupon", "confidence": "third_party" }
+  ],
+  "merchantDiscounts": [
+    {
+      "label": "5% instant discount at The Mall Group",
+      "percent": 5,
+      "merchantGroups": ["the_mall_group", "power_mall"],
+      "exclusions": ["Liquor, tobacco, medicine", "Vouchers, gift and top-up cards", "Sale items", "Gourmet Market / Home Fresh Mart need ≥ ฿800 per slip", "Apple / IT products: unconfirmed"],
+      "combinableWithPromos": false,
+      "confidence": "third_party"
+    }
+  ],
+  "minIncomeMonthly": 15000,
+  "notes": ["M Points are valid for 3 years."],
+  "sources": [
+    { "title": "savcurv: BBL M LIVE Visa Platinum", "url": "https://www.savcurv.com/credit-card/bangkok-bank-m-live-visa-platinum/" },
+    { "title": "savcurv: Bangkok Bank cards", "url": "https://www.savcurv.com/issuer/bangkok-bank/credit-card/" }
+  ],
+  "lastVerified": "2026-12-07"
+}
