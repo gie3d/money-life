@@ -16,9 +16,11 @@ export type ValueRow = {
   categoryId: number;
   category: string;
   investment: boolean;
+  /** A debt: typed and shown as what is owed, while `value` is negative (what it takes off the total). */
+  debt: boolean;
   /** Units held, for an investment. */
   units: number | null;
-  /** Price per unit (investment) or balance (cash, saving) now; null when none is recorded yet. */
+  /** Price per unit (investment), balance (cash, saving) or amount owed (debt) now; null when none is recorded yet. */
   current: number | null;
   /** What the asset is worth now. */
   value: number;
@@ -98,7 +100,7 @@ function Table({ rows, currency }: { rows: ValueRow[]; currency: string }) {
   const newValue = (r: ValueRow) => {
     const v = parse(typed[r.id] ?? "");
     if (!Number.isFinite(v)) return r.value;
-    return r.investment ? (r.units ?? 0) * v : v;
+    return r.investment ? (r.units ?? 0) * v : r.debt ? (v === 0 ? 0 : -v) : v;
   };
   const sum = (list: ValueRow[], f: (r: ValueRow) => number) => list.reduce((s, r) => s + f(r), 0);
   const now = sum(rows, (r) => r.value);
@@ -179,7 +181,7 @@ function Table({ rows, currency }: { rows: ValueRow[]; currency: string }) {
                       <tr key={r.id}>
                         <td className="py-2.5 pl-8 sm:pl-10">
                           <p className="font-semibold">{r.name}</p>
-                          <p className="num text-xs text-ink-3">{r.investment ? `Price per unit · ${fmtUnits(r.units ?? 0)} units` : "Balance"}</p>
+                          <p className="num text-xs text-ink-3">{r.investment ? `Price per unit · ${fmtUnits(r.units ?? 0)} units` : r.debt ? "Owed" : "Balance"}</p>
                         </td>
                         <td className="num py-2.5 text-right text-ink-3">
                           {r.current === null ? "—" : r.investment ? unitPrice(r.current, currency) : money(r.current, currency)}
@@ -196,7 +198,7 @@ function Table({ rows, currency }: { rows: ValueRow[]; currency: string }) {
                             )}
                             <NumberInput
                               name={`v-${r.id}`}
-                              aria-label={`New ${r.investment ? "price per unit" : "balance"} of ${r.name} (${currency})`}
+                              aria-label={`New ${r.investment ? "price per unit" : r.debt ? "amount owed" : "balance"} of ${r.name} (${currency})`}
                               placeholder={r.current === null ? "0" : String(r.current)}
                               value={typed[r.id] ?? ""}
                               onValueChange={(raw) => { setTyped((t) => ({ ...t, [r.id]: raw })); setFetched((f) => ({ ...f, [r.id]: false })); }}

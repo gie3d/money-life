@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { pool } from "@/lib/db";
 import { requireEditable } from "@/lib/session";
-import { CURRENCIES, isInvestment, LIQUIDITY } from "@/lib/types";
+import { CURRENCIES, isDebt, isInvestment, LIQUIDITY } from "@/lib/types";
 import type { FormState } from "./auth";
 
 /** One asset from the setup: a balance for cash and saving, or units at a price (and what they cost) for an investment. */
@@ -53,7 +53,7 @@ export async function completeSetup(_: FormState, form: FormData): Promise<FormS
   for (const a of kept) {
     const name = String(a.name).trim().replace(/\s+/g, " ");
     const type = typeOf.get(Number(a.categoryId));
-    if (!type) return { error: `Pick a category for ${name}.` };
+    if (!type || isDebt({ type })) return { error: `Pick a category for ${name}.` };
     if (!LIQUIDITY.some((l) => l.id === a.liquidity)) return { error: `Pick how quickly ${name} turns into cash.` };
     if (isInvestment({ type })) {
       const units = num(a.units);

@@ -10,7 +10,7 @@ import { day, money, pct, signedMoney, tone, unitPrice, units } from "@/lib/form
 import { balanceTrend, sixMonthTrend } from "@/lib/trend";
 import { accountEntries, holdings } from "@/lib/portfolio";
 import { requireUser } from "@/lib/session";
-import { isInvestment, labelOf, LIQUIDITY, TYPES } from "@/lib/types";
+import { isDebt, isInvestment, labelOf, LIQUIDITY, TYPES } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Assets" };
 
@@ -38,6 +38,9 @@ export default async function AccountsPage() {
   const active = accounts.filter((a) => !a.archived);
   const archivedCount = accounts.length - active.length;
   const total = active.reduce((s, a) => s + valueOf(a.id), 0);
+  // Debts are held as negative values, so the total is already net worth; what is owned and owed are shown apart.
+  const owed = active.filter(isDebt).reduce((s, a) => s - valueOf(a.id), 0);
+  const debtCount = active.filter(isDebt).length;
   const groups = categories
     .map((category) => {
       const members = accounts.filter((a) => a.categoryId === category.id).sort((x, y) => Number(x.archived) - Number(y.archived));
@@ -97,7 +100,15 @@ export default async function AccountsPage() {
       {accounts.length > 0 && (
         <>
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink-3">
-            <span>Total <span className="num font-semibold text-ink">{money(total, cur)}</span> across {active.length} {active.length === 1 ? "asset" : "assets"}</span>
+            {debtCount > 0 ? (
+              <span>
+                Net worth <span className="num font-semibold text-ink">{money(total, cur)}</span>: you own{" "}
+                <span className="num font-semibold text-ink">{money(total + owed, cur)}</span> across {active.length - debtCount} {active.length - debtCount === 1 ? "asset" : "assets"} and owe{" "}
+                <span className="num font-semibold text-miss-text">{money(owed, cur)}</span> on {debtCount} {debtCount === 1 ? "debt" : "debts"}
+              </span>
+            ) : (
+              <span>Total <span className="num font-semibold text-ink">{money(total, cur)}</span> across {active.length} {active.length === 1 ? "asset" : "assets"}</span>
+            )}
             {invs.length > 0 && <span>· investments <span className={`num font-semibold ${tone(invPl)}`}>{signedMoney(invPl, cur)} ({pct(invCost > 0 ? invPl / invCost : null)})</span></span>}
             {archivedCount > 0 && <span>· {archivedCount} archived, not counted</span>}
             <Info label="About the small charts">Each small chart starts on the date at its left, the last 6 months or the day an asset first held anything. The line is the value itself, so money moved or sold shows as a step. The percentage beside it and the amount after it are the change since that date: green for a gain, red for a loss, with money added or taken out set aside. The investments total above, and the column after that (profit or loss on cost), are different: value against what the units still held cost, fees included. Cost / unit is that cost divided by the units held.</Info>

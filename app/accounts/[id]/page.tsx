@@ -24,7 +24,7 @@ import NetWorthChart from "@/components/NetWorthChart";
 import { chartYears, extendTo, netWorthSeries, periodStart, PERIODS, type Period } from "@/lib/performance";
 import { accountEntries, holdings } from "@/lib/portfolio";
 import { requireUser } from "@/lib/session";
-import { isInvestment, labelOf, LIQUIDITY, TYPES } from "@/lib/types";
+import { isDebt, isInvestment, labelOf, LIQUIDITY, TYPES, valueToOwed } from "@/lib/types";
 
 export async function generateMetadata({ params }: PageProps<"/accounts/[id]">) {
   const user = await requireUser();
@@ -40,6 +40,9 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
 
   const cur = user.currency;
   const investment = isInvestment(account);
+  // A debt's entries are negative (what it takes off net worth); this page shows what is owed instead.
+  const debt = isDebt(account);
+  const shown = (v: number) => (debt ? valueToOwed(v) : v);
   // A BTC wallet in BTC Standard: what matters is how much BTC it holds, not a value, cost or profit.
   const wallet = user.btcStandard && investment && account.categoryName.trim().toLowerCase() === "btc";
   const [entries, trades, prices, categories, allAccounts] = await Promise.all([
@@ -71,7 +74,8 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
   const tradePage = paginate([...trades].reverse(), sp, "trades", (t) => t.date);
   const pricePage = paginate(history, sp, "prices", (p) => p.date);
   const entryPage = paginate([...entries].reverse(), sp, "history", (e) => e.date);
-  const series = extendTo(netWorthSeries(dated, from && from > firstDate ? from : null, to), to);
+  const series = extendTo(netWorthSeries(dated, from && from > firstDate ? from : null, to), to)
+    .map((p) => (debt ? { ...p, value: shown(p.value), cost: shown(p.cost) } : p));
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-6">
@@ -120,7 +124,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
 
       {h && !investment && (
         <section className="card p-5 sm:p-6">
-          <Figure label={`Balance · ${day(h.lastDate)}`} value={money(h.value, cur)} big />
+          <Figure label={`${debt ? "Owed" : "Balance"} · ${day(h.lastDate)}`} value={money(shown(h.value), cur)} big />
         </section>
       )}
 
@@ -170,7 +174,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
 
       {series.length > 0 && (
         <section className="card p-4 sm:p-6">
-          <h2 className="mb-3 text-lg">{wallet ? "BTC held over time" : investment ? "Value and cost" : "Balance over time"}</h2>
+          <h2 className="mb-3 text-lg">{wallet ? "BTC held over time" : investment ? "Value and cost" : debt ? "Owed over time" : "Balance over time"}</h2>
           <NetWorthChart data={series} currency={cur} title={account.name} showCost={investment && !wallet} />
           {investment && !wallet && <p className="mt-2 text-xs text-ink-3">The dashed line is what the units you hold cost, fees included.</p>}
         </section>
@@ -190,7 +194,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
           <PriceForm accountId={account.id} currency={user.baseCurrency} />
         </div>
       ) : (
-        <EntryForm accountId={account.id} currency={cur} entries={entries.map((e) => ({ date: e.date, value: e.value }))} />
+        <EntryForm accountId={account.id} currency={cur} entries={entries.map((e) => ({ date: e.date, value: e.value }))} debt={debt} title={debt ? "Record what you owe" : undefined} />
       )}
 
       {!investment && entries.length > 0 && (
@@ -207,17 +211,17 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
                 {e.note && <p className="truncate text-xs text-ink-3">{e.note}</p>}
               </div>
               <div className="text-right">
-                <p className="num font-semibold">{money(e.value, cur)}</p>
+                <p className="num font-semibold">{money(shown(e.value), cur)}</p>
                 {e.contribution !== 0 && (
                   <p className={`num text-xs ${e.contribution > 0 ? "text-go-text" : "text-miss-text"}`}>
-                    {e.contribution > 0 ? "Deposited" : "Withdrew"} {money(Math.abs(e.contribution), cur)}
+                    {e.contribution > 0 ? (debt ? "Paid off" : "Deposited") : (debt ? "Borrowed" : "Withdrew")} {money(Math.abs(e.contribution), cur)}
                   </p>
                 )}
               </div>
               <ConfirmDelete
                 action={deleteEntry.bind(null, e.id)}
                 title="Delete this balance?"
-                message={`The balance of ${money(e.value, cur)} on ${day(e.date)} will be removed.`}
+                message={`The balance of ${money(shown(e.value), cur)} on ${day(e.date)} will be removed.`}
                 triggerLabel={`Delete balance from ${day(e.date)}`}
                 triggerClassName="grid size-8 place-items-center rounded-full text-ink-3 hover:bg-surface-2"
               >

@@ -9,7 +9,7 @@ import { money } from "@/lib/format";
 import { fetchPrice as lookUpPrice, type Fetched } from "@/lib/price-fetch";
 import { holdings } from "@/lib/portfolio";
 import { requireEditable, requireUser } from "@/lib/session";
-import { HEX, isInvestment, LIQUIDITY, TYPES, type Total, type Trade, type Transfer } from "@/lib/types";
+import { HEX, isDebt, isInvestment, LIQUIDITY, owedToValue, TYPES, type Total, type Trade, type Transfer } from "@/lib/types";
 import type { FormState } from "./auth";
 
 const num = (v: FormDataEntryValue | null) => {
@@ -66,26 +66,34 @@ export async function addEntry(accountId: number, _: FormState, form: FormData):
   const note = String(form.get("note") ?? "").trim() || null;
   if (!isDate(date)) return { error: "Pick a date." };
 
+  // A debt's value is what is owed, negative. Paying some off ("deposit") raises it toward zero and counts as money
+  // put in; borrowing more ("withdraw") lowers it. So the same sums work, only the limit is the other way round.
+  const debt = isDebt(account);
   if (mode === "deposit" || mode === "withdraw") {
-    if (!(amount > 0)) return { error: `Enter how much you ${mode === "deposit" ? "put in" : "took out"}, more than zero.` };
+    if (!(amount > 0)) {
+      return { error: debt
+        ? `Enter how much you ${mode === "deposit" ? "paid off" : "borrowed"}, more than zero.`
+        : `Enter how much you ${mode === "deposit" ? "put in" : "took out"}, more than zero.` };
+    }
     const { rows } = await pool.query("SELECT value FROM entries WHERE account_id = $1 AND date <= $2 ORDER BY date DESC LIMIT 1", [accountId, date]);
     const before = rows[0] ? Number(rows[0].value) : 0;
     const delta = mode === "deposit" ? amount : -amount;
-    if (before + delta < -0.005) return { error: `You can't take out more than the balance on that date (${money(before, user.currency)}).` };
+    if (!debt && before + delta < -0.005) return { error: `You can't take out more than the balance on that date (${money(before, user.currency)}).` };
+    if (debt && before + delta > 0.005) return { error: `You can't pay off more than you owed on that date (${money(-before, user.currency)}).` };
     await pool.query(
       `INSERT INTO entries (account_id, date, value, contribution, note) VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (account_id, date) DO UPDATE SET value = $3, contribution = entries.contribution + $4, note = COALESCE($5, entries.note)`,
-      [accountId, date, Math.max(0, before + delta), delta, note],
+      [accountId, date, debt ? Math.min(0, before + delta) : Math.max(0, before + delta), delta, note],
     );
     revalidatePath("/", "layout");
     return;
   }
 
-  if (!Number.isFinite(amount) || amount < 0) return { error: "Enter the balance on that date." };
+  if (!Number.isFinite(amount) || amount < 0) return { error: debt ? "Enter what you owed on that date." : "Enter the balance on that date." };
   await pool.query(
     `INSERT INTO entries (account_id, date, value, note) VALUES ($1, $2, $3, $4)
      ON CONFLICT (account_id, date) DO UPDATE SET value = $3, note = $4`,
-    [accountId, date, amount, note],
+    [accountId, date, debt ? owedToValue(amount) : amount, note],
   );
   revalidatePath("/", "layout");
 }
@@ -117,7 +125,15 @@ export async function updateAccount(accountId: number, _: FormState, form: FormD
   if (isInvestment({ type: cats[0].type }) !== isInvestment(account) && (await hasRecords(accountId))) {
     return { error: isInvestment(account)
       ? "This asset has trades, so it has to stay in an investment category."
-      : "This asset has balances, so it has to stay in a cash or saving category." };
+      : isDebt(account)
+        ? "This debt has balances, so it has to stay in a debt category."
+        : "This asset has balances, so it has to stay in a cash or saving category." };
+  }
+  // A debt's balances are stored as negative values, so they can't move to or from cash and saving once recorded.
+  if (isDebt({ type: cats[0].type }) !== isDebt(account) && (await hasRecords(accountId))) {
+    return { error: isDebt(account)
+      ? "This debt has balances, so it has to stay in a debt category."
+      : "This asset has balances, so it can't move to a debt category. Add the debt as a new one instead." };
   }
 
   await pool.query("UPDATE accounts SET name = $3, category_id = $4, liquidity = $5 WHERE id = $1 AND user_id = $2", [accountId, user.id, name, categoryId, liquidity]);
@@ -520,9 +536,11 @@ export async function updateValues(_: FormState, form: FormData): Promise<FormSt
     const h = known.find((x) => x.account.id === account.id);
     // Only a position with units can be priced; and an unchanged number needs no new record.
     if (isInvestment(account) && !h) continue;
+    // A debt is typed as what is owed and kept as a negative value.
+    const stored = isDebt(account) ? owedToValue(value) : value;
     const current = isInvestment(account) ? h?.price : h?.value;
-    if (current != null && Math.abs(value - current) < 1e-9) continue;
-    changes.push({ account, value });
+    if (current != null && Math.abs(stored - current) < 1e-9) continue;
+    changes.push({ account, value: stored });
   }
   if (changes.length === 0) return { error: "Change at least one value first." };
 

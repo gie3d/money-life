@@ -10,7 +10,7 @@ import { day, money, units } from "@/lib/format";
 import { groupBy, sortByCategory } from "@/lib/group";
 import { holdings } from "@/lib/portfolio";
 import { requireUser } from "@/lib/session";
-import { isInvestment, type Account } from "@/lib/types";
+import { isDebt, isInvestment, valueToOwed, type Account } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Record" };
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Record" };
 const KINDS = {
   buy: { title: "I bought", hint: "Shares, funds, gold, crypto…", pick: "What did you buy?", form: "buy" },
   sell: { title: "I sold", hint: "Some or all of an investment", pick: "What did you sell?", form: "sell" },
-  money: { title: "I put money in or took it out", hint: "A deposit or withdrawal on cash or savings", pick: "Which account?", form: "deposit" },
+  money: { title: "I put money in or took it out", hint: "A deposit or withdrawal on cash or savings, or a payment on a debt", pick: "Which account?", form: "deposit" },
   move: { title: "I moved units between investments", hint: "From one wallet or broker to another", pick: "Move from which asset?", form: "transfer" },
 } as const;
 type Kind = keyof typeof KINDS;
@@ -160,8 +160,8 @@ export default async function RecordPage({ searchParams }: PageProps<"/record">)
     const own = entries.filter((e) => e.accountId === account.id);
     return (
       <Shell step={crumbs}>
-        <Heading account={account} summary={h ? `Balance ${money(h.value, cur)} · ${day(h.lastDate)}` : "No balance recorded yet"} />
-        <EntryForm accountId={account.id} currency={cur} entries={own.map((e) => ({ date: e.date, value: e.value }))} initialMode="deposit" title="Money in or out" after={after} />
+        <Heading account={account} summary={h ? `${isDebt(account) ? `Owed ${money(valueToOwed(h.value), cur)}` : `Balance ${money(h.value, cur)}`} · ${day(h.lastDate)}` : "No balance recorded yet"} />
+        <EntryForm accountId={account.id} currency={cur} entries={own.map((e) => ({ date: e.date, value: e.value }))} initialMode="deposit" title={isDebt(account) ? "A payment, or more borrowed" : "Money in or out"} after={after} debt={isDebt(account)} />
       </Shell>
     );
   }

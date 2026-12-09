@@ -38,3 +38,12 @@ assert.equal(none.essentialMonths, null); near(none.essentials, 0); assert.equal
 near(runway(assets, cats, [], [bill(9_000, 1)], T).essentialMonths, 10);
 
 console.log("runway ok");
+
+// Debts are negative values: one due within days comes off the money you can reach; a mortgage over years doesn't.
+const withDebts = runway([...assets, { liquidity: "immediate", value: -20_000 }, { liquidity: "years", value: -2_000_000 }], cats, spending, [bill(3_000, 1)], T);
+near(withDebts.liquid, 70_000);
+// More owed soon than there is to reach: nothing to live on, not a negative number of months.
+const underwater = runway([{ liquidity: "immediate", value: 5_000 }, { liquidity: "immediate", value: -8_000 }], cats, spending, [], T);
+near(underwater.liquid, -3_000);
+assert.equal(underwater.essentialMonths, 0);
+console.log("runway with debts: ok");

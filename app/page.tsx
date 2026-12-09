@@ -5,7 +5,7 @@ import Info from "@/components/Info";
 import { signSwatch } from "@/components/Sign";
 import StaleNotice from "@/components/StaleNotice";
 import { listAccounts, listBills, listCategories, listHobbySpending, listMonthlyIncome, listEntries, listGoals, listGoalVersions, listMonthlySpending, listPlanItems, listPlans, listPrices, listSpendingCategories, listTrades } from "@/lib/data";
-import { runway } from "@/lib/runway";
+import { LIQUID, runway } from "@/lib/runway";
 import { savingsRate } from "@/lib/savings";
 import { goalAssets } from "@/lib/goal-data";
 import { monthsBetween, path, standing, targetValue, valueOn, valuesOn, withJoins } from "@/lib/goals";
@@ -16,7 +16,7 @@ import { combined, forecast, layered, model, plannedProjection, projection, sumO
 import { incomePayments, payments } from "@/lib/plan";
 import { accountEntries, holdings } from "@/lib/portfolio";
 import { requireUser } from "@/lib/session";
-import { remindAfterDays } from "@/lib/types";
+import { isDebt, remindAfterDays } from "@/lib/types";
 
 /**
  * Home answers three questions, each with one figure up front and the detail a tap away: how much you have, whether
@@ -65,7 +65,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     );
   }
 
+  // Debts are held as negative values, so the total is net worth: what you own less what you owe.
   const totalValue = rows.reduce((s, h) => s + h.value, 0);
+  const debts = rows.filter((h) => isDebt(h.account));
+  const owed = debts.reduce((s, h) => s - h.value, 0);
+  const liquidDebt = debts.filter((h) => (LIQUID as readonly string[]).includes(h.account.liquidity)).reduce((s, h) => s - h.value, 0);
   // Profit and loss exist only for investments; cash and saving are just a balance.
   const invs = rows.filter((h) => h.investment);
   const invValue = invs.reduce((s, h) => s + h.value, 0);
@@ -206,14 +210,19 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
       {/* How much do I have? */}
       <section className="rounded-[28px] bg-gradient-to-br from-[var(--hero-a)] via-[var(--hero-b)] to-[var(--hero-c)] p-6 text-white sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-wider opacity-80">What you have</p>
+        <p className="text-xs font-semibold uppercase tracking-wider opacity-80">{debts.length > 0 ? "Net worth" : "What you have"}</p>
         <p className="num mt-1 text-4xl font-extrabold sm:text-5xl">{money(totalValue, cur)}</p>
+        {debts.length > 0 && (
+          <p className="num mt-1 text-sm font-medium opacity-90">
+            You own {money(totalValue + owed, cur)} · you owe {money(owed, cur)}
+          </p>
+        )}
         {change && (
           <p className="num mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-bold">
             <span className="whitespace-nowrap rounded-full bg-white/20 px-2.5 py-0.5">{change.amount >= 0 ? "▲" : "▼"} {signedMoney(change.amount, cur)}{change.pct !== null && ` · ${pct(change.pct)}`}</span>
             <span className="text-sm font-medium opacity-85">since {day(change.since)}</span>
             <Info label="About this change">
-              The change in the total value of all your assets since {day(change.since)}, money you added or took out included.
+              The change in {debts.length > 0 ? "your net worth (what you own less what you owe)" : "the total value of all your assets"} since {day(change.since)}, money you added or took out included.
               {invs.length > 0 && <> Your investments are {signedMoney(invPl, cur)} ({pct(invPlPct)}) on what they cost ({money(invCost, cur)}){realized !== 0 && <>, and sales have locked in {signedMoney(realized, cur)}</>}.</>}
             </Info>
           </p>
@@ -308,7 +317,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <h2 className="flex items-center gap-2 text-lg">
           Your safety net
           <Info label="About how long it would last">
-            If nothing came in, how many months the assets you can turn into cash within days ({money(run.liquid, cur)}) would cover.
+            If nothing came in, how many months the assets you can turn into cash within days ({money(run.liquid, cur)}{liquidDebt > 0 && <>, after the {money(liquidDebt, cur)} of debts due within days</>}) would cover.
             Essentials are your Must and Need spending (and categories not sorted yet), averaged over the last {run.basisMonths || 6} whole months you recorded, plus your bills.
             Investments that take months or years to sell, and retirement money, are left out.
           </Info>
