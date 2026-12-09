@@ -14,7 +14,7 @@ export type Account = {
   categoryId: number;
   categoryName: string;
   categoryColor: string;
-  /** From its category: cash and saving track a balance, investment tracks trades. */
+  /** From its category: cash, saving and debt track a balance, investment tracks trades. */
   type: string;
   liquidity: string;
   archived: boolean;
@@ -76,6 +76,14 @@ export type PricePoint = { id: number; accountId: number; date: string; price: n
 /** Investments are tracked by trades; cash and saving by balance alone. */
 export const isInvestment = (a: { type: string }) => a.type === "investment";
 
+/**
+ * Debts are tracked as a balance, but stored as what they add to net worth: what is owed, as a negative value. Forms
+ * ask for (and show) the amount owed, a positive number; `owedToValue` and `valueToOwed` turn one into the other.
+ */
+export const isDebt = (a: { type: string }) => a.type === "debt";
+export const owedToValue = (owed: number) => (owed === 0 ? 0 : -owed);
+export const valueToOwed = (value: number) => (value === 0 ? 0 : -value);
+
 export type Category = {
   id: number; name: string; type: string; color: string;
   /** The share of the total value aimed for, 0 to 1; null for no target. */
@@ -108,12 +116,14 @@ export const STARTER_CATEGORIES = [
   { name: "Gold", type: "investment" },
   { name: "Crypto", type: "investment" },
   { name: "Real estate", type: "investment" },
+  { name: "Debts", type: "debt" },
 ] as const;
 
 export const TYPES = [
   { id: "cash", label: "Cash" },
   { id: "saving", label: "Saving" },
   { id: "investment", label: "Investment" },
+  { id: "debt", label: "Debt" },
 ] as const;
 
 /** How fast an asset can be turned into cash, fastest first. */
@@ -235,6 +245,8 @@ export type CreditCard = {
   autopay: "manual" | "full" | "minimum";
   /** The asset it is paid from, if chosen. */
   accountId: number | null;
+  /** The debt that holds its balance (what's owed on it), if chosen. */
+  debtAccountId: number | null;
   /** The card's expiry month, as yyyy-mm. */
   expires: string | null;
   status: "active" | "cancel" | "closed";

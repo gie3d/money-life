@@ -6,7 +6,7 @@ import { listAccounts, listCategories, listEntries, listPrices, listTrades } fro
 import { sortByCategory } from "@/lib/group";
 import { holdings } from "@/lib/portfolio";
 import { requireUser } from "@/lib/session";
-import { isInvestment } from "@/lib/types";
+import { isDebt, isInvestment, valueToOwed } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Update values" };
 
@@ -29,8 +29,9 @@ export default async function UpdateValuesPage() {
       categoryId: a.categoryId,
       category: a.categoryName,
       investment: isInvestment(a),
+      debt: isDebt(a),
       units: h?.quantity ?? null,
-      current: h ? (h.investment ? h.price : h.value) : null,
+      current: h ? (h.investment ? h.price : isDebt(a) ? valueToOwed(h.value) : h.value) : null,
       value: h?.value ?? 0,
       priceSource: isInvestment(a) && !!a.priceUrl,
     }];
@@ -42,7 +43,7 @@ export default async function UpdateValuesPage() {
       <div>
         <h1 className="text-3xl">Update balances and prices</h1>
         <p className="mt-1 text-sm text-ink-3">
-          Type today&apos;s price for investments and today&apos;s balance for cash and saving; each row shows what the asset will be worth.
+          Type today&apos;s price for investments, today&apos;s balance for cash and saving, and what you owe on each debt; each row shows what the asset will be worth.
           Leave a box empty to keep it as it is. For a deposit, withdrawal, buy or sale, use <Link href="/record" className="font-semibold text-brand">Record</Link>.
         </p>
       </div>

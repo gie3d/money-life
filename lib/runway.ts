@@ -6,7 +6,7 @@ import type { Bill, MonthlySpending, Tier } from "./types.ts";
 export const LIQUID = ["immediate", "days"] as const;
 
 export type Runway = {
-  /** What the liquid assets are worth today. */
+  /** What the liquid assets are worth today, less debts due within days (they're negative values). */
   liquid: number;
   /** A month of Must and Need spending (categories not sorted yet counted with them), plus the bills still running. */
   essentials: number;
@@ -41,6 +41,7 @@ export function runway(
   const billsMonthly = billTotals(bills, today).now;
   const essentials = avg(inWindow.filter((r) => tierOf.get(r.categoryId) !== "want")) + billsMonthly;
   const usual = avg(inWindow) + billsMonthly;
-  const months = (out: number) => (out > 0 ? liquid / out : null);
+  // Debts due soon can outweigh the cash: then there is nothing to live on, not a negative number of months.
+  const months = (out: number) => (out > 0 ? Math.max(0, liquid) / out : null);
   return { liquid, essentials, usual, essentialMonths: months(essentials), usualMonths: months(usual), basisMonths: window.length };
 }

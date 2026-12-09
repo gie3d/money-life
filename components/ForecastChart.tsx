@@ -39,7 +39,8 @@ export default function ForecastChart({ points, layerRows, layers, today, curren
       <RangeLabel from={day(points[range.start].date)} to={day(points[range.end].date)} range={range} length={points.length} />
       <div className="h-80 w-full" role="img" aria-label="Total value as recorded and the forecast ahead">
         <ResponsiveContainer>
-          <ComposedChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          {/* "sign" stacks a debt layer (negative) down from zero, and the layers you own up from it. */}
+          <ComposedChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} stackOffset="sign">
             <defs>
               {(["actual"] as const).map((k) => (
                 <SignGradient key={k} id={`forecast-${k}`} values={points.slice(range.start, range.end + 1).map((p) => p[k])} />

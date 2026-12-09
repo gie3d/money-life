@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { updateAccount } from "@/app/actions/money";
 import EditDialog from "./EditDialog";
 import type { FormState } from "@/app/actions/auth";
-import { isInvestment, labelOf, LIQUIDITY, TYPES, type Account, type Category } from "@/lib/types";
+import { isDebt, isInvestment, labelOf, LIQUIDITY, TYPES, type Account, type Category } from "@/lib/types";
 
 /**
  * A pencil by the asset's name that opens its name, category and liquidity to change.
@@ -25,7 +25,7 @@ function EditForm({ account, categories, locked, onDone }: { account: Account; c
     if (!result?.error) onDone();
     return result;
   }, undefined);
-  const offered = locked ? categories.filter((c) => isInvestment(c) === isInvestment(account)) : categories;
+  const offered = locked ? categories.filter((c) => isInvestment(c) === isInvestment(account) && isDebt(c) === isDebt(account)) : categories;
 
   return (
     <form action={action} className="space-y-4">
@@ -50,8 +50,8 @@ function EditForm({ account, categories, locked, onDone }: { account: Account; c
       </div>
       <p className="text-xs text-ink-3">
         {locked
-          ? `This asset already has ${isInvestment(account) ? "trades" : "balances"}, so only ${isInvestment(account) ? "investment" : "cash and saving"} categories are offered: the others track assets differently. `
-          : "The category decides how it is tracked: Cash and Saving keep a balance, Investment keeps units bought and sold. "}
+          ? `This asset already has ${isInvestment(account) ? "trades" : "balances"}, so only ${isInvestment(account) ? "investment" : isDebt(account) ? "debt" : "cash and saving"} categories are offered: the others track assets differently. `
+          : "The category decides how it is tracked: Cash and Saving keep a balance, Investment keeps units bought and sold, Debt keeps what you owe. "}
         Categories are managed on the <Link href="/settings/categories" className="font-semibold text-brand">Categories</Link> page in Settings.
       </p>
       {state?.error && <p role="alert" className="rounded-xl bg-miss-soft px-3 py-2 text-sm font-medium text-miss-text">{state.error}</p>}

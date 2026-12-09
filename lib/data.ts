@@ -241,7 +241,7 @@ export async function listCards(userId: number): Promise<CreditCard[]> {
   const { rows } = await pool.query(
     `SELECT id, bank, name, last4, statement_day, due_day, last_paid::text AS last_paid, credit_limit, fee_amount,
             fee_date::text AS fee_date, fee_waiver, autopay, account_id, to_char(expires, 'YYYY-MM') AS expires, status, note,
-            product_id, points_balance
+            product_id, points_balance, debt_account_id
      FROM credit_cards WHERE user_id = $1
      ORDER BY status = 'closed', lower(bank), lower(name), id`,
     [userId],
@@ -256,6 +256,7 @@ export async function listCards(userId: number): Promise<CreditCard[]> {
     autopay: r.autopay as CreditCard["autopay"], accountId: r.account_id === null ? null : Number(r.account_id),
     expires: (r.expires as string | null) ?? null, status: r.status as CreditCard["status"], note: (r.note as string | null) ?? null,
     productId: (r.product_id as string | null) ?? null, pointsBalance: r.points_balance === null ? null : Number(r.points_balance),
+    debtAccountId: r.debt_account_id === null ? null : Number(r.debt_account_id),
   }));
 }
 

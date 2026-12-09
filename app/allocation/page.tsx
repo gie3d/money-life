@@ -8,7 +8,7 @@ import { money } from "@/lib/format";
 import { colorFor } from "@/lib/palette";
 import { accountEntries, holdings } from "@/lib/portfolio";
 import { requireUser } from "@/lib/session";
-import { LIQUIDITY } from "@/lib/types";
+import { isDebt, LIQUIDITY } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Allocation" };
 
@@ -22,10 +22,12 @@ export default async function AllocationPage() {
   ]);
   const cur = user.currency;
   const today = new Date().toISOString().slice(0, 10);
-  const held = holdings(accounts, entries, trades, prices);
+  // Allocation is how what you own is spread out: debts aren't part of it (they're taken off net worth on Home).
+  const owned = accounts.filter((a) => !isDebt(a));
+  const held = holdings(owned, entries, trades, prices);
   const total = held.reduce((s, h) => s + h.value, 0);
   // Categories with assets, in the categories' own order.
-  const used = categories.filter((c) => accounts.some((a) => a.categoryId === c.id));
+  const used = categories.filter((c) => owned.some((a) => a.categoryId === c.id));
 
   // Now: value per category or liquidity group, with what the investments in it cost.
   const allocation = (members: typeof held, id: string, label: string, color: string, target: number | null = null): AllocationRow => {
@@ -41,7 +43,7 @@ export default async function AllocationPage() {
     .filter((r) => r.value !== 0);
 
   // Over time: each group's value at the end of every month since the first record, then today.
-  const lists = new Map(accounts.map((a) => [a.id, [...accountEntries(a, entries, trades, prices)].sort((x, y) => x.date.localeCompare(y.date))]));
+  const lists = new Map(owned.map((a) => [a.id, [...accountEntries(a, entries, trades, prices)].sort((x, y) => x.date.localeCompare(y.date))]));
   const firstDate = [...lists.values()].flat().reduce((m, e) => (e.date < m ? e.date : m), today);
   const dates: string[] = [];
   for (let d = new Date(`${firstDate.slice(0, 7)}-01T00:00:00Z`); ; ) {
@@ -57,7 +59,7 @@ export default async function AllocationPage() {
     return v;
   };
   const overTime = (groups: AllocationSeries[], inGroup: (a: (typeof accounts)[number], id: string) => boolean) => {
-    const members = new Map(groups.map((g) => [g.id, accounts.filter((a) => inGroup(a, g.id))]));
+    const members = new Map(groups.map((g) => [g.id, owned.filter((a) => inGroup(a, g.id))]));
     const points = dates.map((date) => {
       const p: AllocationPoint = { date };
       for (const g of groups) p[g.id] = Math.max(0, (members.get(g.id) ?? []).reduce((sum, a) => sum + worthOn(a.id, date), 0));

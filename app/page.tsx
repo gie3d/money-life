@@ -4,8 +4,8 @@ import GoalMiniChart, { type MiniPoint } from "@/components/GoalMiniChart";
 import Info from "@/components/Info";
 import { signSwatch } from "@/components/Sign";
 import StaleNotice from "@/components/StaleNotice";
-import { listAccounts, listBills, listCategories, listHobbySpending, listMonthlyIncome, listEntries, listGoals, listGoalVersions, listMonthlySpending, listPlanItems, listPlans, listPrices, listSpendingCategories, listTrades } from "@/lib/data";
-import { runway } from "@/lib/runway";
+import { listAccounts, listBills, listCards, listCategories, listHobbySpending, listMonthlyIncome, listEntries, listGoals, listGoalVersions, listMonthlySpending, listPlanItems, listPlans, listPrices, listSpendingCategories, listTrades } from "@/lib/data";
+import { LIQUID, runway } from "@/lib/runway";
 import { savingsRate } from "@/lib/savings";
 import { goalAssets } from "@/lib/goal-data";
 import { monthsBetween, path, standing, targetValue, valueOn, valuesOn, withJoins } from "@/lib/goals";
@@ -16,7 +16,8 @@ import { combined, forecast, layered, model, plannedProjection, projection, sumO
 import { incomePayments, payments } from "@/lib/plan";
 import { accountEntries, holdings } from "@/lib/portfolio";
 import { requireUser } from "@/lib/session";
-import { remindAfterDays } from "@/lib/types";
+import { isDebt, remindAfterDays, valueToOwed } from "@/lib/types";
+import { dueSoon, type Due } from "@/lib/upcoming";
 
 /**
  * Home answers three questions, each with one figure up front and the detail a tap away: how much you have, whether
@@ -43,8 +44,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     listPlans(user.id), listPlanItems(user.id), listCategories(user.id),
   ]);
   const [goals, goalVersions, { listsOf: goalLists }] = await Promise.all([listGoals(user.id), listGoalVersions(user.id), goalAssets(user.id)]);
-  const [spendingCats, monthlySpending, bills, monthlyIncome, hobbies] = await Promise.all([
-    listSpendingCategories(user.id), listMonthlySpending(user.id), listBills(user.id), listMonthlyIncome(user.id), listHobbySpending(user.id),
+  const [spendingCats, monthlySpending, bills, monthlyIncome, hobbies, cards] = await Promise.all([
+    listSpendingCategories(user.id), listMonthlySpending(user.id), listBills(user.id), listMonthlyIncome(user.id), listHobbySpending(user.id), listCards(user.id),
   ]);
   const rows = holdings(accounts, entries, trades, prices);
   const today = new Date().toISOString().slice(0, 10);
@@ -65,7 +66,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     );
   }
 
+  // Debts are held as negative values, so the total is net worth: what you own less what you owe.
   const totalValue = rows.reduce((s, h) => s + h.value, 0);
+  const debts = rows.filter((h) => isDebt(h.account));
+  const owed = debts.reduce((s, h) => s - h.value, 0);
+  const liquidDebt = debts.filter((h) => (LIQUID as readonly string[]).includes(h.account.liquidity)).reduce((s, h) => s - h.value, 0);
   // Profit and loss exist only for investments; cash and saving are just a balance.
   const invs = rows.filter((h) => h.investment);
   const invValue = invs.reduce((s, h) => s + h.value, 0);
@@ -128,6 +133,16 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const activePlans = new Set(plans.filter((p) => !p.archived).map((p) => p.id));
   // The chosen span (a year by default) back as recorded and ahead on the trend; the trend itself is always the last 12 months.
   const activeItems = planItems.filter((i) => activePlans.has(i.planId));
+
+  // What's due in the next 30 days, against the cash you can reach (what you own within days, before any debts:
+  // the card payments listed here are what pays those debts off).
+  const due = dueSoon({
+    today, bills, cards, planItems: activeItems, planName: (id) => planName.get(id) ?? "",
+    owedOn: (id) => { const h = debts.find((x) => x.account.id === id); return h ? valueToOwed(h.value) : undefined; },
+  });
+  const dueTotal = due.reduce((s, d) => s + (d.amount ?? 0), 0);
+  const unknown = due.filter((d) => d.amount === null).length;
+  const reachable = rows.filter((h) => !isDebt(h.account) && (LIQUID as readonly string[]).includes(h.account.liquidity)).reduce((s, h) => s + h.value, 0);
   // The trend is worked out per asset category (money saved, and investment growth compounding), so the
   // stacked view's layers add up to the total line.
   const catIds = [...new Set(rows.map((h) => h.account.categoryId))];
@@ -206,14 +221,19 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
       {/* How much do I have? */}
       <section className="rounded-[28px] bg-gradient-to-br from-[var(--hero-a)] via-[var(--hero-b)] to-[var(--hero-c)] p-6 text-white sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-wider opacity-80">What you have</p>
+        <p className="text-xs font-semibold uppercase tracking-wider opacity-80">{debts.length > 0 ? "Net worth" : "What you have"}</p>
         <p className="num mt-1 text-4xl font-extrabold sm:text-5xl">{money(totalValue, cur)}</p>
+        {debts.length > 0 && (
+          <p className="num mt-1 text-sm font-medium opacity-90">
+            You own {money(totalValue + owed, cur)} · you owe {money(owed, cur)}
+          </p>
+        )}
         {change && (
           <p className="num mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-bold">
             <span className="whitespace-nowrap rounded-full bg-white/20 px-2.5 py-0.5">{change.amount >= 0 ? "▲" : "▼"} {signedMoney(change.amount, cur)}{change.pct !== null && ` · ${pct(change.pct)}`}</span>
             <span className="text-sm font-medium opacity-85">since {day(change.since)}</span>
             <Info label="About this change">
-              The change in the total value of all your assets since {day(change.since)}, money you added or took out included.
+              The change in {debts.length > 0 ? "your net worth (what you own less what you owe)" : "the total value of all your assets"} since {day(change.since)}, money you added or took out included.
               {invs.length > 0 && <> Your investments are {signedMoney(invPl, cur)} ({pct(invPlPct)}) on what they cost ({money(invCost, cur)}){realized !== 0 && <>, and sales have locked in {signedMoney(realized, cur)}</>}.</>}
             </Info>
           </p>
@@ -223,6 +243,48 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <Link href="/performance" className="rounded-full bg-white/20 px-4 py-1.5 text-sm font-semibold hover:bg-white/30">Performance →</Link>
         </div>
       </section>
+
+      {/* What do I have to pay soon? */}
+      {due.length > 0 && (
+        <section className="card p-5 sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg">
+                Next 30 days
+                <Info label="About what's due">
+                  Bills, card payments not yet marked paid, yearly card fees, and the costs in your spending plans not yet ticked off, from today to {day(addMonths(today, 1))}.
+                  A card payment shows what you owe when the card is linked to a debt on Assets (edit the card to pick one).
+                  A bill you pay by card is in the card&apos;s balance too, so it can be counted twice here.
+                  Cash you can reach is what you own that turns into cash within days, before debts.
+                </Info>
+              </h2>
+              <p className="text-xs text-ink-3">
+                {due.length} {due.length === 1 ? "payment" : "payments"}{unknown > 0 && <>, {unknown} without an amount</>}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="eyebrow">Due · cash you can reach</p>
+              <p className="num text-2xl font-extrabold">{money(dueTotal, cur)} <span className="text-base font-semibold text-ink-3">of {money(reachable, cur)}</span></p>
+              <p className={`num text-xs font-semibold ${dueTotal > reachable ? "text-miss-text" : "text-go-text"}`}>
+                {dueTotal > reachable ? `Short by ${money(dueTotal - reachable, cur)}` : `${money(reachable - dueTotal, cur)} left after these`}
+              </p>
+            </div>
+          </div>
+          <ul className="mt-3 divide-y divide-line">
+            {due.slice(0, 6).map((d, i) => <DueRow key={i} d={d} cur={cur} today={today} />)}
+          </ul>
+          {due.length > 6 && (
+            <details className="group">
+              <summary className="cursor-pointer list-none py-2 text-sm font-semibold text-brand-dk">
+                <span className="group-open:hidden">{due.length - 6} more</span><span className="hidden group-open:inline">Show fewer</span>
+              </summary>
+              <ul className="divide-y divide-line">
+                {due.slice(6).map((d, i) => <DueRow key={i} d={d} cur={cur} today={today} />)}
+              </ul>
+            </details>
+          )}
+        </section>
+      )}
 
       {/* Is it going up? */}
       <section className="card p-5 sm:p-6">
@@ -308,7 +370,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <h2 className="flex items-center gap-2 text-lg">
           Your safety net
           <Info label="About how long it would last">
-            If nothing came in, how many months the assets you can turn into cash within days ({money(run.liquid, cur)}) would cover.
+            If nothing came in, how many months the assets you can turn into cash within days ({money(run.liquid, cur)}{liquidDebt > 0 && <>, after the {money(liquidDebt, cur)} of debts due within days</>}) would cover.
             Essentials are your Must and Need spending (and categories not sorted yet), averaged over the last {run.basisMonths || 6} whole months you recorded, plus your bills.
             Investments that take months or years to sell, and retirement money, are left out.
           </Info>
@@ -429,5 +491,27 @@ function Stat({ label, value, cls = "" }: { label: string; value: string; cls?: 
       <p className="eyebrow">{label}</p>
       <p className={`num font-semibold ${cls}`}>{value}</p>
     </div>
+  );
+}
+
+const DUE_KIND: Record<Due["kind"], string> = { bill: "Bill", card: "Card", fee: "Fee", plan: "Plan" };
+
+/** One payment in "Next 30 days": when, what, and how much (or that the amount isn't known). */
+function DueRow({ d, cur, today }: { d: Due; cur: string; today: string }) {
+  const days = daysBetween(today, d.date);
+  return (
+    <li>
+      <Link href={d.href} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-surface-2">
+        <span className="w-24 shrink-0">
+          <span className="num block font-semibold">{day(d.date, false)}</span>
+          <span className={`block text-xs ${days <= 3 ? "font-semibold text-miss-text" : "text-ink-3"}`}>{days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`}</span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{d.name}</span>
+          <span className="block truncate text-xs text-ink-3">{DUE_KIND[d.kind]}{d.detail && <> · {d.detail}</>}</span>
+        </span>
+        <span className={`num shrink-0 font-semibold ${d.amount === null ? "text-ink-3" : ""}`}>{d.amount === null ? "Amount not known" : money(d.amount, cur)}</span>
+      </Link>
+    </li>
   );
 }

@@ -110,12 +110,23 @@ export default function CardFields({ currency, card, banks, accounts, products }
           <span className="eyebrow">Paid from (optional)</span>
           <select name="account" defaultValue={card?.accountId != null ? String(card.accountId) : ""} className="field">
             <option value="">Not set</option>
-            {groupBy(accounts, (a) => a.categoryId).map(({ key, items }) => (
+            {groupBy(accounts.filter((a) => !a.debt), (a) => a.categoryId).map(({ key, items }) => (
               <optgroup key={key} label={items[0].category}>
                 {items.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </optgroup>
             ))}
           </select>
+        </label>
+        <label className="block space-y-1.5 sm:col-span-2">
+          <span className="eyebrow">What&apos;s owed on it (optional)</span>
+          <select name="debt_account" defaultValue={card?.debtAccountId != null ? String(card.debtAccountId) : ""} className="field">
+            <option value="">Not tracked</option>
+            {accounts.filter((a) => a.debt).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+          <span className="block text-xs text-ink-3">
+            The debt on Assets that holds this card&apos;s balance. Home then shows the payment with what you owe.
+            {!accounts.some((a) => a.debt) && " Add one on Assets, in a debt category, to pick it here."}
+          </span>
         </label>
       </Section>
 
