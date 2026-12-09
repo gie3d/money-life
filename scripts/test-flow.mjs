@@ -52,3 +52,27 @@ near(nov.spent, 4_100);
 assert.equal(nov.updated, 0);
 assert.equal(nov.partial, true);
 console.log("flow ok");
+
+// Net worth over the month: end = start + saved + market + added.
+import { assetMonth } from "../lib/flow.ts";
+const m = assetMonth(fund, "2026-09-30", "2026-10-31");
+near(m.start, 10_000);
+near(m.end, 14_000);
+near(m.flow, 5_000);
+near(m.market, -1_000);
+near(m.added, 0);
+// A balance first recorded this month: what it held is added, its later change saved, no market.
+const o = assetMonth(opened, "2026-09-30", "2026-10-31");
+near(o.added, 20_000);
+near(o.flow, 3_000);
+near(o.market, 0);
+// Holdings entered as a total: added, and the move after it is market.
+const held = assetMonth({ ...fund, firstIsFlow: false }, "2026-08-31", "2026-09-30");
+near(held.added, 10_000);
+near(held.flow, 0);
+near(held.market, 0);
+for (const x of flows) near(x.end, x.start + x.saved + x.market + x.added);
+near(oct.start, 50_000 + 10_000 - 100_000);
+// Only investments move with the market; a debt's interest is part of its balance change (saved).
+near(oct.market, -1_000);
+console.log("net worth bridge ok");

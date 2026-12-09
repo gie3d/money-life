@@ -5,7 +5,7 @@ import SectionTabs from "@/components/SectionTabs";
 import { PeriodBars } from "@/components/SpendingCharts";
 import { listAccounts, listBills, listCategories, listEntries, listHobbySpending, listMonthlyIncome, listMonthlySpending, listPrices, listTrades } from "@/lib/data";
 import { monthFlows, type FlowAsset } from "@/lib/flow";
-import { money, monthLabel, signedMoney } from "@/lib/format";
+import { money, monthLabel, signedMoney, tone } from "@/lib/format";
 import { accountEntries } from "@/lib/portfolio";
 import { requireUser } from "@/lib/session";
 import { isMonth, shiftMonth } from "@/lib/spending";
@@ -93,7 +93,7 @@ export default async function MoneyFlowPage({ searchParams }: PageProps<"/spendi
       <div>
         <h1 className="text-3xl">Money flow</h1>
         <p className="mt-1 text-sm text-ink-3">
-          Where each month&apos;s income went: what you spent, what reached your assets, and what the app can&apos;t see.
+          Where each month&apos;s income went: what you spent, what reached your assets, and what the app can&apos;t see. Then how your net worth moved, and why.
         </p>
       </div>
 
@@ -171,6 +171,92 @@ export default async function MoneyFlowPage({ searchParams }: PageProps<"/spendi
           )}
         </div>
       </section>
+
+      <section className="card p-5 sm:p-6">
+        <h2 className="flex items-center gap-2 text-lg">
+          Your net worth in {monthLabel(month)}{f.partial && <span className="text-sm font-normal text-ink-3">so far</span>}
+          <Info label="About this breakdown">
+            How net worth moved from the end of the month before to the end of this one, and why. Saved is what your assets took in, as above.
+            Markets is your investments rising or falling on their own, without the money you put in or took out. Newly tracked is what an asset already held when you first recorded it this month: it was yours already, so it isn&apos;t saving or growth.
+            Interest on a balance (and on a debt) is part of its change, so it counts under saved.
+          </Info>
+        </h2>
+        <p className="text-xs text-ink-3">Did it change because you saved, or because markets moved?</p>
+        <Bridge cur={cur} start={f.start} end={f.end} steps={[
+          { label: "Saved", hint: "what your assets took in", value: f.saved },
+          { label: "Markets", hint: "investments on their own", value: f.market },
+          ...(Math.abs(f.added) >= 0.005 ? [{ label: "Newly tracked", hint: "already yours, first recorded", value: f.added }] : []),
+        ]} />
+
+        <div className="mt-6 overflow-x-auto">
+          <table className="num w-full min-w-[34rem] text-sm">
+            <caption className="mb-2 text-left text-sm font-semibold text-ink">Month by month</caption>
+            <thead>
+              <tr className="border-b border-line text-xs text-ink-3">
+                <th className="py-2 text-left font-semibold">Month</th>
+                <th className="py-2 text-right font-semibold">Saved</th>
+                <th className="py-2 text-right font-semibold">Markets</th>
+                <th className="py-2 text-right font-semibold">Newly tracked</th>
+                <th className="py-2 text-right font-semibold">Change</th>
+                <th className="py-2 text-right font-semibold">Net worth</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {shown.slice().reverse().map((x) => {
+                const signed = (n: number) => (Math.abs(n) < 0.005 ? <span className="text-ink-3">—</span> : <span className={tone(n)}>{signedMoney(n, cur)}</span>);
+                return (
+                  <tr key={x.month} className={x.month === month ? "bg-surface-2 font-semibold" : ""}>
+                    <td className="py-2 text-left"><Link href={href(x.month)} className="hover:underline">{monthLabel(x.month)}</Link>{x.partial && <span className="text-xs text-ink-3"> so far</span>}</td>
+                    <td className="py-2 text-right">{signed(x.saved)}</td>
+                    <td className="py-2 text-right">{signed(x.market)}</td>
+                    <td className="py-2 text-right">{signed(x.added)}</td>
+                    <td className="py-2 text-right">{signed(x.end - x.start)}</td>
+                    <td className="py-2 text-right">{money(x.end, cur)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/**
+ * From one net worth to the next: each step a bar to the right (up) or left (down) of a centre line, scaled to the
+ * largest step, with its amount written beside it so the sign never rests on colour alone.
+ */
+function Bridge({ cur, start, end, steps }: { cur: string; start: number; end: number; steps: { label: string; hint: string; value: number }[] }) {
+  const max = Math.max(...steps.map((x) => Math.abs(x.value)), 1);
+  return (
+    <div className="num mt-4 max-w-2xl text-sm">
+      <div className="flex items-center justify-between border-b border-line py-2">
+        <span className="font-semibold">Start of the month</span>
+        <span className="font-bold">{money(start, cur)}</span>
+      </div>
+      {steps.map((x) => {
+        const w = `${(Math.abs(x.value) / max) * 50}%`;
+        return (
+          <div key={x.label} className="grid grid-cols-[8.5rem_1fr_auto] items-center gap-3 border-b border-line py-2 sm:grid-cols-[11rem_1fr_auto]">
+            <span>
+              <span className="block">{x.label}</span>
+              <span className="block text-xs text-ink-3">{x.hint}</span>
+            </span>
+            <span className="relative h-3" aria-hidden>
+              <span className="absolute inset-y-[-4px] left-1/2 w-px bg-line" />
+              {Math.abs(x.value) >= 0.005 && (
+                <span className={`absolute inset-y-0 rounded-[4px] ${x.value > 0 ? "left-1/2 bg-go" : "right-1/2 bg-miss"}`} style={{ width: w }} />
+              )}
+            </span>
+            <span className={`w-32 text-right font-semibold ${tone(x.value)}`}>{signedMoney(x.value, cur)}</span>
+          </div>
+        );
+      })}
+      <div className="flex items-center justify-between py-2">
+        <span className="font-semibold">End of the month</span>
+        <span className="font-bold">{money(end, cur)} <span className={`text-xs font-semibold ${tone(end - start)}`}>({signedMoney(end - start, cur)})</span></span>
+      </div>
     </div>
   );
 }

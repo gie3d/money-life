@@ -43,6 +43,15 @@ export type MonthFlow = {
   updated: number;
   /** The month isn't over yet. */
   partial: boolean;
+  /**
+   * Net worth at the end of the month before and at the end of this one (or today), and what the change is made of:
+   * `saved` (above), `market` (investments rising or falling on their own) and `added` (what assets held when they were
+   * first recorded this month: already yours, just not tracked). end = start + saved + market + added.
+   */
+  start: number;
+  end: number;
+  market: number;
+  added: number;
 };
 
 const lastDay = (month: string) => {
@@ -57,16 +66,27 @@ const lastDay = (month: string) => {
  * record is what it was already worth, unless `firstIsFlow`.
  */
 export function assetFlow(a: FlowAsset, from: string, to: string): number {
+  return assetMonth(a, from, to).flow;
+}
+
+/**
+ * One asset between the end of `from` and the end of `to`: its value at each end, the money that went in or out
+ * (`flow`, as in assetFlow), and what it held when first recorded in between (`added`). Whatever is left of the change
+ * is the market: end − start − flow − added, zero for a balance.
+ */
+export function assetMonth(a: FlowAsset, from: string, to: string) {
   const list = [...a.entries].sort((x, y) => x.date.localeCompare(y.date));
+  const at = (d: string) => list.filter((e) => e.date <= d).at(-1)?.value ?? 0;
+  const start = at(from);
+  const end = at(to);
   const first = list[0];
-  if (!first || first.date > to) return 0;
+  if (!first || first.date > to) return { start, end, flow: 0, added: 0, market: 0 };
   const opening = first.date > from && !a.firstIsFlow ? first : null;
-  if (a.investment) {
-    return list.filter((e) => e.date > from && e.date <= to && e !== opening).reduce((s, e) => s + e.contribution, 0);
-  }
-  const at = (d: string) => list.filter((e) => e.date <= d).at(-1)?.value;
-  const start = at(from) ?? (opening ? opening.value : 0);
-  return (at(to) ?? 0) - start;
+  const added = opening ? opening.value : 0;
+  const flow = a.investment
+    ? list.filter((e) => e.date > from && e.date <= to && e !== opening).reduce((s, e) => s + e.contribution, 0)
+    : end - start - added;
+  return { start, end, flow, added, market: end - start - flow - added };
 }
 
 /** The flow of every month from `fromMonth` to the month of `today`, oldest first. */
@@ -78,7 +98,9 @@ export function monthFlows(
     const from = lastDay(shiftMonth(month, -1));
     const end = lastDay(month);
     const to = end < today ? end : today;
-    const flows = assets.map((a) => ({ a, amount: assetFlow(a, from, to) }));
+    const parts = assets.map((a) => ({ a, ...assetMonth(a, from, to) }));
+    const flows = parts.map((p) => ({ a: p.a, amount: p.flow }));
+    const total = (k: "start" | "end" | "market" | "added") => parts.reduce((s, p) => s + p[k], 0);
     const saved = flows.reduce((s, f) => s + f.amount, 0);
     const cats = new Map<number, number>();
     for (const f of flows) if (Math.abs(f.amount) > 0.005) cats.set(f.a.categoryId, (cats.get(f.a.categoryId) ?? 0) + f.amount);
@@ -86,19 +108,20 @@ export function monthFlows(
 
     // The spending side, as the savings rate counts it; without income only the spending is known.
     const withIncome = savedIn(month, income, everyday, hobbies, bills);
-    const parts = withIncome ?? savedIn(month, [{ month, amount: 0 }], everyday, hobbies, bills)!;
+    const spending = withIncome ?? savedIn(month, [{ month, amount: 0 }], everyday, hobbies, bills)!;
     const left = withIncome ? withIncome.saved : null;
 
     const held = assets.filter((a) => !a.investment && a.entries.some((e) => e.date <= to));
     return {
       month,
       income: withIncome ? withIncome.income : null,
-      everyday: parts.everyday, hobbies: parts.hobbies, bills: parts.bills, spent: parts.spent,
+      everyday: spending.everyday, hobbies: spending.hobbies, bills: spending.bills, spent: spending.spent,
       left, saved, byCategory,
       unaccounted: left === null ? null : left - saved,
       balances: held.length,
       updated: held.filter((a) => a.entries.some((e) => e.date > from && e.date <= to)).length,
       partial: end >= today,
+      start: total("start"), end: total("end"), market: total("market"), added: total("added"),
     };
   });
 }

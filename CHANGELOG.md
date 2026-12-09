@@ -4,6 +4,24 @@ Newest first. This file is shown in the app at `/releases` (the "Release notes" 
 `## [version] - date` headings as they are. When you ship a change, add a new version at the top and bump `version`
 in `package.json` to match. Under each `###` section, add an `*Open:*` line linking to the page it changed.
 
+## [1.16.0] - 2026-12-09
+
+### Next 30 days on Home
+*Open:* [Home](/)
+- Home lists everything due in the next 30 days in one place, soonest first: bills, card payments not yet marked
+  paid, yearly card fees, and the costs in your spending plans not yet ticked off. Each links to where it lives.
+- The total due is set against the cash you can reach, so you can see at once whether you're covered or how much
+  you're short.
+- **Link a card to its debt** (edit the card, *What's owed on it*) and its payment shows what you owe. Without one,
+  the payment is listed with its date and "Amount not known".
+
+### Why your net worth changed
+*Open:* [Money flow](/spending/flow)
+- Money flow now shows, for the month you pick, how your net worth went from the start of the month to the end:
+  what you **saved**, what **markets** did to your investments on their own, and what was **newly tracked** (an
+  asset first recorded that month, already yours).
+- A month-by-month table under it shows the same for the last 12 months.
+
 ## [1.15.0] - 2026-12-09
 
 ### Debts and net worth
