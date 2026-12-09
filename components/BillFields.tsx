@@ -8,7 +8,7 @@ import { plainNumber } from "@/lib/format";
 import { groupBy } from "@/lib/group";
 import type { Bill } from "@/lib/types";
 
-export type PayFrom = { id: number; name: string; categoryId: number; category: string };
+export type PayFrom = { id: number; name: string; categoryId: number; category: string; debt?: boolean };
 
 /** The inputs of a bill, blank for a new one or filled from `bill` when editing. */
 export default function BillFields({ currency, bill, groups, accounts }: { currency: string; bill?: Bill; groups: string[]; accounts: PayFrom[] }) {

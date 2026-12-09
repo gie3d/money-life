@@ -11,7 +11,7 @@ import { listAccounts, listCards, listCardSpend, listCategories } from "@/lib/da
 import { day, money } from "@/lib/format";
 import { sortByCategory } from "@/lib/group";
 import { requireUser } from "@/lib/session";
-import type { CreditCard } from "@/lib/types";
+import { isDebt, type CreditCard } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Credit cards" };
 
@@ -27,7 +27,7 @@ export default async function CreditCardsPage() {
   const waivers = new Map(cards.map((c) => [c.id, cardWaiver(c, spends, today)]));
   const banks = [...new Set(cards.map((c) => c.bank))];
   const payFrom = sortByCategory(accounts, (a) => a.categoryId, categories)
-    .map((a) => ({ id: a.id, name: a.name, categoryId: a.categoryId, category: a.categoryName }));
+    .map((a) => ({ id: a.id, name: a.name, categoryId: a.categoryId, category: a.categoryName, debt: isDebt(a) }));
   const nameOf = (id: number | null) => accounts.find((a) => a.id === id)?.name;
 
   const open = cards.filter((c) => c.status !== "closed");

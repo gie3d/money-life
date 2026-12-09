@@ -46,6 +46,8 @@ async function readCard(userId: number, form: FormData) {
   const autopay = text(form, "autopay") || "manual";
   const accountRaw = text(form, "account");
   const accountId = accountRaw === "" ? null : Number(accountRaw);
+  const debtRaw = text(form, "debt_account");
+  const debtAccountId = debtRaw === "" ? null : Number(debtRaw);
   const expires = optional(form, "expires");
   const status = text(form, "status") || "active";
   const note = optional(form, "note");
@@ -71,22 +73,27 @@ async function readCard(userId: number, form: FormData) {
     const { rowCount } = await pool.query("SELECT 1 FROM accounts WHERE id = $1 AND user_id = $2", [accountId, userId]);
     if (!rowCount) return { error: "Pick an asset from the list, or none." };
   }
+  if (debtAccountId !== null) {
+    const { rowCount } = await pool.query(
+      "SELECT 1 FROM accounts a JOIN categories c ON c.id = a.category_id WHERE a.id = $1 AND a.user_id = $2 AND c.type = 'debt'", [debtAccountId, userId]);
+    if (!rowCount) return { error: "Pick a debt from the list, or none." };
+  }
   return {
     values: [
       bank.slice(0, 80), name.slice(0, 80), last4, statementDay, dueDay, lastPaid, creditLimit, feeAmount, feeDate, feeWaiver,
-      autopay, accountId, expires === null ? null : `${expires}-01`, status, note, productId, points,
+      autopay, accountId, expires === null ? null : `${expires}-01`, status, note, productId, points, debtAccountId,
     ],
   };
 }
 
-const COLUMNS = "bank, name, last4, statement_day, due_day, last_paid, credit_limit, fee_amount, fee_date, fee_waiver, autopay, account_id, expires, status, note, product_id, points_balance";
+const COLUMNS = "bank, name, last4, statement_day, due_day, last_paid, credit_limit, fee_amount, fee_date, fee_waiver, autopay, account_id, expires, status, note, product_id, points_balance, debt_account_id";
 
 export async function createCard(_: FormState, form: FormData): Promise<FormState> {
   const user = await requireEditable();
   const c = await readCard(user.id, form);
   if ("error" in c) return c;
   await pool.query(
-    `INSERT INTO credit_cards (user_id, ${COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
+    `INSERT INTO credit_cards (user_id, ${COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
     [user.id, ...c.values],
   );
   revalidatePath(PATH, "layout");

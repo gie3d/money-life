@@ -245,6 +245,8 @@ export type CreditCard = {
   autopay: "manual" | "full" | "minimum";
   /** The asset it is paid from, if chosen. */
   accountId: number | null;
+  /** The debt that holds its balance (what's owed on it), if chosen. */
+  debtAccountId: number | null;
   /** The card's expiry month, as yyyy-mm. */
   expires: string | null;
   status: "active" | "cancel" | "closed";
