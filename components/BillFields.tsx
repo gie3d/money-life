@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import DatePicker from "./DatePicker";
+import LoanHint from "./LoanHint";
 import NumberInput from "./NumberInput";
 import { BILL_GROUPS, EVERY } from "@/lib/bills";
 import { plainNumber } from "@/lib/format";
+import { looksLikeLoan } from "@/lib/guidance";
 import { groupBy } from "@/lib/group";
 import type { Bill } from "@/lib/types";
 
@@ -14,18 +16,21 @@ export type PayFrom = { id: number; name: string; categoryId: number; category: 
 export default function BillFields({ currency, bill, groups, accounts }: { currency: string; bill?: Bill; groups: string[]; accounts: PayFrom[] }) {
   const [ends, setEnds] = useState(bill?.endDate != null);
   const suggestions = [...new Set([...groups, ...BILL_GROUPS])];
+  const [name, setName] = useState(bill?.name ?? "");
+  const [group, setGroup] = useState(bill?.group ?? "");
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="block space-y-1.5">
         <span className="eyebrow">Name</span>
-        <input name="name" required defaultValue={bill?.name} placeholder="e.g. Home internet" className="field" />
+        <input name="name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Home internet" className="field" />
       </label>
       <label className="block space-y-1.5">
         <span className="eyebrow">Group</span>
-        <input name="group" list="bill-groups" defaultValue={bill?.group ?? ""} placeholder="e.g. Utilities" className="field" />
+        <input name="group" list="bill-groups" value={group} onChange={(e) => setGroup(e.target.value)} placeholder="e.g. Utilities" className="field" />
         <datalist id="bill-groups">{suggestions.map((g) => <option key={g} value={g} />)}</datalist>
       </label>
+      {looksLikeLoan(name, group) && <LoanHint className="sm:col-span-2" />}
       <label className="block space-y-1.5">
         <span className="eyebrow">Amount each time ({currency})</span>
         <NumberInput name="amount" required placeholder="0" defaultValue={bill ? plainNumber(bill.amount) : ""} className="field" />

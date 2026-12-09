@@ -8,8 +8,11 @@ export const EVERY = [
   { id: 12, label: "Every year", short: "Yearly" },
 ] as const;
 
-/** Groups offered when adding a bill; any other name can be typed. */
-export const BILL_GROUPS = ["Home", "Utilities", "Phone & internet", "Subscriptions", "Insurance", "Transport", "Loans", "Other"];
+/**
+ * Groups offered when adding a bill; any other name can be typed. No "Loans": a loan is a debt on Assets, since paying
+ * it down isn't spending (see lib/guidance.ts).
+ */
+export const BILL_GROUPS = ["Home", "Utilities", "Phone & internet", "Subscriptions", "Insurance", "Transport", "Other"];
 
 /** A bill's cost spread evenly over the months, so a yearly 1,200 counts as 100 a month. */
 export const perMonth = (amount: number, everyMonths: number) => amount / everyMonths;

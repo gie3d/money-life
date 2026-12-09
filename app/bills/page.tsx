@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import SectionTabs from "@/components/SectionTabs";
 import BillForm from "@/components/BillForm";
 import BillsTable from "@/components/BillsTable";
+import WhereItGoes from "@/components/WhereItGoes";
+import { ADD_DEBT_HREF, looksLikeLoan } from "@/lib/guidance";
 import { dueWithin } from "@/lib/bills";
 import { listAccounts, listBills, listCategories } from "@/lib/data";
 import { day, money } from "@/lib/format";
@@ -19,14 +22,27 @@ export default async function BillsPage() {
   const payFrom = sortByCategory(accounts, (a) => a.categoryId, categories)
     .map((a) => ({ id: a.id, name: a.name, categoryId: a.categoryId, category: a.categoryName }));
   const soon = dueWithin(bills, today, 30);
+  // Bills already saved that read like a loan payment: the time to move them is when they're seen.
+  const loanLike = bills.filter((b) => looksLikeLoan(b.name, b.group));
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
       <SectionTabs section="future" current="/bills" />
       <div>
         <h1 className="text-3xl">Bills</h1>
-        <p className="mt-1 text-sm text-ink-3">What you pay regularly, what it adds up to each month, and what it would come to if you changed some.</p>
+        <p className="mt-1 text-sm text-ink-3">
+          What you pay regularly, what it adds up to each month, and what it would come to if you changed some. A loan installment isn&apos;t a bill:{" "}
+          <Link href={ADD_DEBT_HREF} className="font-semibold text-brand-dk">add the loan as a debt</Link>, since paying it down isn&apos;t spending.
+        </p>
       </div>
+
+      {loanLike.length > 0 && (
+        <p role="note" className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-ink-2">
+          <span className="font-semibold text-ink">{loanLike.map((b) => b.name).join(", ")} {loanLike.length === 1 ? "looks" : "look"} like a loan payment.</span>{" "}
+          As a bill, every payment counts as spending, though paying down a loan only moves money from your cash to what you owe.{" "}
+          <Link href={ADD_DEBT_HREF} className="font-semibold text-brand-dk underline">Add the loan as a debt</Link>, then delete the bill here.
+        </p>
+      )}
 
       {bills.length > 0 && (
         <>
@@ -56,6 +72,7 @@ export default async function BillsPage() {
       )}
 
       <BillForm currency={cur} groups={groups} accounts={payFrom} />
+      <WhereItGoes here="bill" />
     </div>
   );
 }

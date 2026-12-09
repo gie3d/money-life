@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import DatePicker from "./DatePicker";
+import LoanHint from "./LoanHint";
 import NumberInput from "./NumberInput";
 import { plainNumber } from "@/lib/format";
+import { looksLikeLoan } from "@/lib/guidance";
 import { FREQUENCIES, type Frequency, type PlanItem, type PlanItemKind } from "@/lib/types";
 
 /** The inputs of one cost or income, blank for a new one or filled from `item` when editing. */
@@ -11,14 +13,16 @@ export default function PlanItemFields({ currency, item, kind = item?.kind ?? "c
   const income = kind === "income";
   const [frequency, setFrequency] = useState<Frequency>(item?.frequency ?? "once");
   const repeats = frequency !== "once";
+  const [name, setName] = useState(item?.name ?? "");
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <input type="hidden" name="kind" value={kind} />
       <label className="block space-y-1.5 sm:col-span-2">
         <span className="eyebrow">What it is</span>
-        <input name="name" required maxLength={80} defaultValue={item?.name} placeholder={income ? "e.g. Salary, Bonus" : "e.g. Down payment"} className="field" />
+        <input name="name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder={income ? "e.g. Salary, Bonus" : "e.g. Down payment"} className="field" />
       </label>
+      {!income && looksLikeLoan(name) && <LoanHint className="sm:col-span-2" />}
       <label className="block space-y-1.5">
         <span className="eyebrow">Amount ({currency}){repeats ? " each time" : ""}</span>
         <NumberInput name="amount" required placeholder="0" defaultValue={item ? plainNumber(item.amount) : ""} className="field" />

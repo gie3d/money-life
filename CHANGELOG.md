@@ -4,6 +4,21 @@ Newest first. This file is shown in the app at `/releases` (the "Release notes" 
 `## [version] - date` headings as they are. When you ship a change, add a new version at the top and bump `version`
 in `package.json` to match. Under each `###` section, add an `*Open:*` line linking to the page it changed.
 
+## [1.17.0] - 2026-12-09
+
+### Plan, bill or debt?
+*Open:* [Plan – Spending](/plans)
+- Money going out can go in three places, and they count it differently: a **spending plan** is something you'll
+  pay for later, a **bill** a regular cost with no balance to pay off, and a **debt** money you've already borrowed.
+  Paying down a debt isn't spending: your cash and what you owe go down together.
+- Plans, Bills and Assets each have a short **Plan, bill or debt?** card saying which one something belongs in.
+- A plan cost or a bill named like a loan payment ("car loan", "installment", "mortgage", "ผ่อน", "งวด",
+  "สินเชื่อ") shows a note suggesting to add the loan as a debt instead. Ones already saved are pointed out on the
+  page too.
+- The Bills page no longer suggests a "Loans" group.
+- A spending plan reminds you, once it has costs, to add any loan you take for it as a debt.
+- **Add the loan as a debt** links open Assets with a debt category already picked.
+
 ## [1.16.0] - 2026-12-09
 
 ### Next 30 days on Home

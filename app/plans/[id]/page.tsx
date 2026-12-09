@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import Breadcrumb from "@/components/Breadcrumb";
 import ConfirmDelete from "@/components/ConfirmDelete";
+import { ADD_DEBT_HREF, looksLikeLoan } from "@/lib/guidance";
 import EditPlanItem from "@/components/EditPlanItem";
 import FundingForm from "@/components/FundingForm";
 import IncomeAllocation, { type AllocationAsset, type AllocationCategory, type AllocationPlan } from "@/components/IncomeAllocation";
@@ -129,6 +131,22 @@ export default async function PlanPage({ params }: PageProps<"/plans/[id]">) {
       )}
 
       <PlanItemForm planId={plan.id} currency={cur} />
+
+      {costItems.some((i) => looksLikeLoan(i.name)) && (
+        <p role="note" className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-ink-2">
+          <span className="font-semibold text-ink">{costItems.filter((i) => looksLikeLoan(i.name)).map((i) => i.name).join(", ")} {costItems.filter((i) => looksLikeLoan(i.name)).length === 1 ? "looks like a loan payment" : "look like loan payments"}.</span>{" "}
+          As costs here they&apos;re taken off your forecast as money spent, though paying down a loan doesn&apos;t make you poorer.{" "}
+          <Link href={ADD_DEBT_HREF} className="font-semibold text-brand-dk underline">Add the loan as a debt</Link>, then delete those costs.
+        </p>
+      )}
+
+      {costItems.length > 0 && (
+        <p className="card px-4 py-3 text-sm text-ink-2 sm:px-6">
+          <span className="font-semibold text-ink">Borrowing for part of it?</span> Keep what you pay yourself here (a down payment, say), and{" "}
+          <Link href={ADD_DEBT_HREF} className="font-semibold text-brand-dk">add the loan as a debt</Link> once you take it. Its installments then
+          pay down the debt rather than count as costs, so they aren&apos;t taken off your forecast twice.
+        </p>
+      )}
 
       {costItems.length > 0 && (
         <section className="card divide-y divide-line">
