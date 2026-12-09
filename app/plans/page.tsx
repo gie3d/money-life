@@ -3,6 +3,8 @@ import Link from "next/link";
 import AllPlansChart, { type AllPlansRow } from "@/components/AllPlansChart";
 import SectionTabs from "@/components/SectionTabs";
 import PlanForm from "@/components/PlanForm";
+import WhereItGoes from "@/components/WhereItGoes";
+import { ADD_DEBT_HREF } from "@/lib/guidance";
 import { listAccounts, listEntries, listPlanAssets, listPlanItems, listPlans, listPrices, listTrades } from "@/lib/data";
 import { day, money, monthLabel, tone } from "@/lib/format";
 import { finish, incomePayments, monthsText, payments, schedule } from "@/lib/plan";
@@ -54,7 +56,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/plans">) {
           <p className="text-sm text-ink-3">
             {tab === "income"
               ? "Money you expect to come in, like a salary or a bonus. It is added to where your total is heading on Home."
-              : "Plan something you are going to pay for, and see if your assets cover it, month by month."}
+              : <>Plan something you are going to pay for, and see if your assets cover it, month by month. Already borrowed money for something? <Link href={ADD_DEBT_HREF} className="font-semibold text-brand-dk">Add it as a debt</Link> instead.</>}
           </p>
         </div>
         {allPlans.length > 0 && (
@@ -161,6 +163,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/plans">) {
         </div>
       )}
       <PlanForm />
+      <WhereItGoes here="plan" />
         </>
       )}
     </div>

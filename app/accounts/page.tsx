@@ -3,6 +3,7 @@ import Link from "next/link";
 import SectionTabs from "@/components/SectionTabs";
 import SortableAssets from "@/components/SortableAssets";
 import AccountForm from "@/components/AccountForm";
+import WhereItGoes from "@/components/WhereItGoes";
 import Info from "@/components/Info";
 import TrendCell from "@/components/TrendCell";
 import { listAccounts, listCategories, listEntries, listPrices, listTrades } from "@/lib/data";
@@ -14,8 +15,10 @@ import { isDebt, isInvestment, labelOf, LIQUIDITY, TYPES } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Assets" };
 
-export default async function AccountsPage() {
+export default async function AccountsPage({ searchParams }: PageProps<"/accounts">) {
   const user = await requireUser();
+  // "?add=debt" (from "Add the loan as a debt") opens the new-asset form with a debt category picked.
+  const addDebt = (await searchParams).add === "debt";
   const [accounts, entries, categories, trades, prices] = await Promise.all([
     listAccounts(user.id, true), listEntries(user.id), listCategories(user.id), listTrades(user.id), listPrices(user.id),
   ]);
@@ -161,7 +164,8 @@ export default async function AccountsPage() {
           ))}
         </>
       )}
-      <AccountForm categories={categories} />
+      <AccountForm categories={categories} initialCategory={addDebt ? (categories.find(isDebt)?.id ?? null) : null} />
+      <WhereItGoes here="debt" open={addDebt} />
     </div>
   );
 }
