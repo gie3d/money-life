@@ -7,6 +7,10 @@ export type MonthSaved = {
   income: number;
   /** Everyday spending, hobbies bought that month, and the bills at their monthly cost. */
   spent: number;
+  /** The three parts of `spent`. */
+  everyday: number;
+  hobbies: number;
+  bills: number;
   saved: number;
   /** Saved as a share of income; null when nothing came in. */
   rate: number | null;
@@ -29,7 +33,7 @@ export function savedIn(
   const live = bills.filter((b) => b.firstDue < end);
   const billed = billTotals(live, `${month}-01`).now;
   const spent = day + fun + billed;
-  return { month, income: got.amount, spent, saved: got.amount - spent, rate: got.amount > 0 ? (got.amount - spent) / got.amount : null };
+  return { month, income: got.amount, spent, everyday: day, hobbies: fun, bills: billed, saved: got.amount - spent, rate: got.amount > 0 ? (got.amount - spent) / got.amount : null };
 }
 
 /**

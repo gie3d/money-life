@@ -4,6 +4,31 @@ Newest first. This file is shown in the app at `/releases` (the "Release notes" 
 `## [version] - date` headings as they are. When you ship a change, add a new version at the top and bump `version`
 in `package.json` to match. Under each `###` section, add an `*Open:*` line linking to the page it changed.
 
+## [1.15.0] - 2026-12-09
+
+### Debts and net worth
+*Open:* [Assets](/accounts)
+- A new kind of category, **Debt**, for what you owe: a credit card balance, a loan, a mortgage. A **Debts** category
+  is ready for you; add each debt on Assets like any other asset.
+- You type what you **owe**, as a positive amount. On a debt's page, in Record and in Update balances you can set
+  what you owe now, record a payment (**Paid off**) or record **Borrowed** more. A payment counts as money saved.
+- **Home** shows your **net worth** (what you own less what you owe), with both parts under it. Assets shows the
+  same.
+- **Your safety net** takes debts due within days (liquidity Immediately or Days, such as a credit card) off the
+  money you can reach. A mortgage set to Years isn't counted there.
+- Allocation is still about what you own, so debts are left out of it. In the forecast's stacked view they sit
+  below zero.
+
+### Money flow
+*Open:* [Money flow](/spending/flow)
+- A new **Money flow** tab under Spending shows where each month's income went: what you spent, what reached your
+  assets, and what isn't accounted for.
+- Pick a month to see it step by step: income, less everyday spending, hobbies and bills, then what your assets
+  took in by category (debts paid down included), and the gap.
+- A gap one way is usually spending that wasn't logged, a balance not brought up to date, or interest on a debt;
+  the other way, income that wasn't logged. Balances with no record that month are pointed out, with a link to
+  update them.
+
 ## [1.14.0] - 2026-12-05
 
 ### Credit cards
