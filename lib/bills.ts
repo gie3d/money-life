@@ -51,3 +51,63 @@ export function dueWithin(bills: Bill[], today: string, days: number): { bill: B
     .filter((x): x is { bill: Bill; date: string } => x.date !== null && x.date <= until)
     .sort((a, b) => a.date.localeCompare(b.date));
 }
+
+const monthIndex = (date: string) => +date.slice(0, 4) * 12 + +date.slice(5, 7) - 1;
+
+/** The dates the bill falls due in `month` (yyyy-mm): none, or one for a bill paid every month or less often. */
+export function dueIn(b: Pick<Bill, "firstDue" | "everyMonths" | "endDate">, month: string): string[] {
+  const out: string[] = [];
+  for (let k = 0; ; k++) {
+    const date = addMonths(b.firstDue, k * b.everyMonths);
+    if (date.slice(0, 7) > month || (b.endDate !== null && date > b.endDate)) break;
+    if (date.slice(0, 7) === month) out.push(date);
+  }
+  return out;
+}
+
+/** A bill saved toward, and how its pot stands today. */
+export type Pot = {
+  bill: Bill;
+  /** The next payment. */
+  due: string;
+  /** Its cost spread evenly over the months between payments: what to set aside each month in the long run. */
+  perMonth: number;
+  /** Months left to put money in before it's due, this one included (at least 1). */
+  monthsLeft: number;
+  /** What the asset holds toward it: shared out among the bills saved in it, the soonest due first. */
+  covered: number;
+  /** What's still missing. */
+  short: number;
+  /** What it should hold by now, at `perMonth` since the last payment. */
+  pace: number;
+  /** Per month from now to be ready on the day: `short` over `monthsLeft`. */
+  toBeReady: number;
+  status: "ready" | "on-track" | "behind";
+};
+
+/**
+ * Every bill saved toward, with what its asset already holds for it. Bills saved in the same asset share what it
+ * holds, the soonest due first: what's there pays the next one before the one after. `valueOf` is the asset's value
+ * today. Ended bills, and ones without an asset, are left out.
+ */
+export function savePots(bills: Bill[], valueOf: (accountId: number) => number, today: string): Pot[] {
+  const live = bills
+    .filter((b) => b.saveUp && b.accountId !== null)
+    .map((bill) => ({ bill, due: nextDue(bill, today) }))
+    .filter((x): x is { bill: Bill; due: string } => x.due !== null)
+    .sort((a, b) => a.due.localeCompare(b.due) || a.bill.id - b.bill.id);
+  const left = new Map<number, number>();
+  return live.map(({ bill, due }) => {
+    const id = bill.accountId!;
+    const held = left.get(id) ?? Math.max(0, valueOf(id));
+    const covered = Math.min(bill.amount, held);
+    left.set(id, held - covered);
+    const monthsLeft = Math.max(1, monthIndex(due) - monthIndex(today));
+    const perMonth = bill.amount / bill.everyMonths;
+    const elapsed = Math.min(bill.everyMonths, Math.max(0, bill.everyMonths - monthsLeft));
+    const pace = (bill.amount * elapsed) / bill.everyMonths;
+    const short = bill.amount - covered;
+    const status = short < 0.005 ? "ready" : covered >= pace - 0.005 ? "on-track" : "behind";
+    return { bill, due, perMonth, monthsLeft, covered, short, pace, toBeReady: short / monthsLeft, status };
+  });
+}

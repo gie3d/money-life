@@ -1,11 +1,11 @@
-import { totals as billTotals } from "./bills.ts";
+import { dueIn, totals as billTotals } from "./bills.ts";
 import { monthsBetween, shiftMonth } from "./spending.ts";
 import type { Bill, MonthlyIncome, MonthlySpending, Spending } from "./types.ts";
 
 export type MonthSaved = {
   month: string;
   income: number;
-  /** Everyday spending, hobbies bought that month, and the bills at their monthly cost. */
+  /** Everyday spending, hobbies bought that month, and the bills at their monthly cost (or, saved toward, when paid). */
   spent: number;
   /** The three parts of `spent`. */
   everyday: number;
@@ -28,10 +28,12 @@ export function savedIn(
   if (!got) return null;
   const day = everyday.filter((r) => r.month === month).reduce((s, r) => s + r.amount, 0);
   const fun = hobbies.filter((h) => h.date.slice(0, 7) === month).reduce((s, h) => s + h.amount, 0);
-  // Bills as they stood at the end of that month.
+  // Bills as they stood at the end of that month, at their monthly cost; a bill saved toward counts in full in the
+  // month it's paid instead, since what was set aside before then was still yours (in the asset it builds up in).
   const end = `${shiftMonth(month, 1)}-01`;
   const live = bills.filter((b) => b.firstDue < end);
-  const billed = billTotals(live, `${month}-01`).now;
+  const billed = billTotals(live.filter((b) => !b.saveUp), `${month}-01`).now
+    + live.filter((b) => b.saveUp).reduce((s, b) => s + dueIn(b, month).length * b.amount, 0);
   const spent = day + fun + billed;
   return { month, income: got.amount, spent, everyday: day, hobbies: fun, bills: billed, saved: got.amount - spent, rate: got.amount > 0 ? (got.amount - spent) / got.amount : null };
 }

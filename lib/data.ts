@@ -222,7 +222,7 @@ export async function listPlanAssets(userId: number): Promise<Map<number, number
 /** The user's bills, by group then name. */
 export async function listBills(userId: number): Promise<Bill[]> {
   const { rows } = await pool.query(
-    `SELECT id, name, amount, every_months, first_due::text AS first_due, end_date::text AS end_date, group_name, account_id, note, plan_amount, plan_drop
+    `SELECT id, name, amount, every_months, first_due::text AS first_due, end_date::text AS end_date, group_name, account_id, note, plan_amount, plan_drop, save_up
      FROM bills WHERE user_id = $1 ORDER BY lower(group_name), lower(name), id`,
     [userId],
   );
@@ -233,6 +233,7 @@ export async function listBills(userId: number): Promise<Bill[]> {
     firstDue: r.first_due as string, endDate: (r.end_date as string | null) ?? null, group: r.group_name as string,
     accountId: r.account_id === null ? null : Number(r.account_id), note: (r.note as string | null) ?? null,
     planAmount: r.plan_amount === null ? null : now(Number(r.plan_amount)), planDrop: r.plan_drop as boolean,
+    saveUp: r.save_up as boolean,
   }));
 }
 

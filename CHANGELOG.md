@@ -4,6 +4,19 @@ Newest first. This file is shown in the app at `/releases` (the "Release notes" 
 `## [version] - date` headings as they are. When you ship a change, add a new version at the top and bump `version`
 in `package.json` to match. Under each `###` section, add an `*Open:*` line linking to the page it changed.
 
+## [1.18.0] - 2026-12-09
+
+### Save toward a bill
+*Open:* [Bills](/bills)
+- A bill paid every 3, 6 or 12 months can be **saved toward each month**: tick *Save toward it each month* and pick
+  the asset the money builds up in under *Paid from*. A separate savings account works best.
+- A new **Saving toward** section on Bills shows each one: how much is set aside, whether it's ready, on track or
+  behind, and what to put in each month to be ready on the day.
+- When several bills build up in the same account, what it holds goes to the one due first.
+- A bill saved toward counts as spending **in the month you pay it** in the savings rate and Money flow, not a
+  twelfth each month, since the money set aside is still yours until then.
+- The *Plan, bill or debt?* card has a row for it, and a yearly cost added to a spending plan points to it.
+
 ## [1.17.0] - 2026-12-09
 
 ### Plan, bill or debt?

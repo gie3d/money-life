@@ -23,6 +23,8 @@ async function readBill(userId: number, form: FormData) {
   const accountRaw = String(form.get("account") ?? "");
   const accountId = accountRaw === "" ? null : Number(accountRaw);
   const note = String(form.get("note") ?? "").trim() || null;
+  // Saving toward it only means something for a bill paid less often than monthly.
+  const saveUp = form.get("save_up") === "on" && everyMonths > 1;
 
   if (!name) return { error: "Give the bill a name." };
   if (!(amount >= 0)) return { error: "Enter the amount of each payment." };
@@ -33,7 +35,12 @@ async function readBill(userId: number, form: FormData) {
     const { rowCount } = await pool.query("SELECT 1 FROM accounts WHERE id = $1 AND user_id = $2", [accountId, userId]);
     if (!rowCount) return { error: "Pick an asset from the list, or none." };
   }
-  return { name, amount, everyMonths, firstDue, endDate, group: group.slice(0, 60), accountId, note };
+  if (saveUp) {
+    if (accountId === null) return { error: "To save toward it, pick the asset the money builds up in under Paid from." };
+    const { rows } = await pool.query("SELECT c.type FROM accounts a JOIN categories c ON c.id = a.category_id WHERE a.id = $1", [accountId]);
+    if (rows[0]?.type === "debt") return { error: "Money can't build up in a debt: pick a cash or saving asset under Paid from." };
+  }
+  return { name, amount, everyMonths, firstDue, endDate, group: group.slice(0, 60), accountId, note, saveUp };
 }
 
 export async function createBill(_: FormState, form: FormData): Promise<FormState> {
@@ -41,9 +48,9 @@ export async function createBill(_: FormState, form: FormData): Promise<FormStat
   const b = await readBill(user.id, form);
   if ("error" in b) return b;
   await pool.query(
-    `INSERT INTO bills (user_id, name, amount, every_months, first_due, end_date, group_name, account_id, note)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-    [user.id, b.name, b.amount, b.everyMonths, b.firstDue, b.endDate, b.group, b.accountId, b.note],
+    `INSERT INTO bills (user_id, name, amount, every_months, first_due, end_date, group_name, account_id, note, save_up)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+    [user.id, b.name, b.amount, b.everyMonths, b.firstDue, b.endDate, b.group, b.accountId, b.note, b.saveUp],
   );
   revalidatePath("/bills");
 }
@@ -53,9 +60,9 @@ export async function updateBill(billId: number, _: FormState, form: FormData): 
   const b = await readBill(user.id, form);
   if ("error" in b) return b;
   const { rowCount } = await pool.query(
-    `UPDATE bills SET name = $3, amount = $4, every_months = $5, first_due = $6, end_date = $7, group_name = $8, account_id = $9, note = $10
+    `UPDATE bills SET name = $3, amount = $4, every_months = $5, first_due = $6, end_date = $7, group_name = $8, account_id = $9, note = $10, save_up = $11
      WHERE id = $1 AND user_id = $2`,
-    [billId, user.id, b.name, b.amount, b.everyMonths, b.firstDue, b.endDate, b.group, b.accountId, b.note],
+    [billId, user.id, b.name, b.amount, b.everyMonths, b.firstDue, b.endDate, b.group, b.accountId, b.note, b.saveUp],
   );
   if (!rowCount) return { error: "That bill no longer exists." };
   revalidatePath("/bills");

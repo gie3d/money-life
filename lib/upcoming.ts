@@ -37,7 +37,7 @@ export function dueSoon({ today, days = 30, bills, cards, owedOn, planItems, pla
   const out: Due[] = [];
 
   for (const { bill, date } of dueWithin(bills, today, days)) {
-    out.push({ date, kind: "bill", name: bill.name, detail: bill.group, amount: bill.amount, href: "/bills" });
+    out.push({ date, kind: "bill", name: bill.name, detail: bill.saveUp ? `${bill.group} · saved toward` : bill.group, amount: bill.amount, href: "/bills" });
   }
 
   for (const card of cards) {

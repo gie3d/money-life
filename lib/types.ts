@@ -225,6 +225,8 @@ export type Bill = {
   planAmount: number | null;
   /** What-if: drop the bill from the planned total. */
   planDrop: boolean;
+  /** Saved toward month by month in the asset it's paid from, and counted as spending when it's paid. */
+  saveUp: boolean;
 };
 
 /** A credit card kept for reference: never its full number. Days are days of the month. */

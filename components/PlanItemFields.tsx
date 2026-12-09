@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import DatePicker from "./DatePicker";
 import LoanHint from "./LoanHint";
@@ -23,6 +24,13 @@ export default function PlanItemFields({ currency, item, kind = item?.kind ?? "c
         <input name="name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder={income ? "e.g. Salary, Bonus" : "e.g. Down payment"} className="field" />
       </label>
       {!income && looksLikeLoan(name) && <LoanHint className="sm:col-span-2" />}
+      {!income && frequency === "yearly" && !looksLikeLoan(name) && (
+        <p role="note" className="rounded-xl bg-surface-2 px-3 py-2 text-sm text-ink-2 sm:col-span-2">
+          <span className="font-semibold text-ink">A cost that comes back every year?</span> Like an insurance premium: add it as a{" "}
+          <Link href="/bills" className="font-semibold text-brand-dk">bill with Save toward it</Link>, which sets its cost aside month by month and shows
+          if you&apos;re on track. Keep it here if it belongs to this plan only.
+        </p>
+      )}
       <label className="block space-y-1.5">
         <span className="eyebrow">Amount ({currency}){repeats ? " each time" : ""}</span>
         <NumberInput name="amount" required placeholder="0" defaultValue={item ? plainNumber(item.amount) : ""} className="field" />
