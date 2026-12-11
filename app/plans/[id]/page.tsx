@@ -81,7 +81,7 @@ export default async function PlanPage({ params }: PageProps<"/plans/[id]">) {
   }));
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
       <Breadcrumb items={[{ label: "Plan – Spending", href: "/plans" }, ...(plan.archived ? [{ label: "All plans", href: "/plans/all" }] : []), { label: plan.name }]} />
       <PlanTitle planId={plan.id} name={plan.name} archived={plan.archived} />
       {plan.archived && (
@@ -261,7 +261,7 @@ function IncomePlan({ plan, items, currency: cur, allocation }: {
   const thisYear = coming.filter((p) => p.date.startsWith(year)).reduce((t, p) => t + p.amount, 0);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
       <Breadcrumb items={[{ label: "Plan – Income", href: "/plans?tab=income" }, ...(plan.archived ? [{ label: "All plans", href: "/plans/all" }] : []), { label: plan.name }]} />
       <PlanTitle planId={plan.id} name={plan.name} archived={plan.archived} />
       {plan.archived && (

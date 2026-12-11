@@ -94,7 +94,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
     trend && <span className={`font-semibold md:hidden ${tone(trend.gain)}`} title={`Since ${day(trend.since)}`}>{signedMoney(trend.gain, cur)} · </span>;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
       <SectionTabs section="assets" current="/accounts" />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-3xl">Assets</h1>

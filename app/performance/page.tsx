@@ -27,7 +27,7 @@ export default async function PerformancePage({ searchParams }: PageProps<"/perf
 
   if (rows.length === 0) {
     return (
-      <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+      <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
         <SectionTabs section="assets" current="/performance" />
         <div className="card p-8 text-center">
           <h1 className="text-2xl">Nothing to measure yet</h1>

@@ -18,7 +18,7 @@ export default async function AllPlansPage() {
   const sorted = [...plans].sort((a, b) => Number(a.archived) - Number(b.archived));
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
       <Breadcrumb items={[{ label: "Plans", href: "/plans" }, { label: "All plans" }]} />
       <div>
         <h1 className="text-3xl">All plans</h1>
