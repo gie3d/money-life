@@ -18,7 +18,7 @@ export default async function SettingsPage() {
   const { rows } = await pool.query("SELECT currency FROM users WHERE id = $1", [user.id]);
   const baseCurrency = rows[0].currency as string;
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
       <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Settings" }]} />
       <h1 className="text-3xl">Settings</h1>
 

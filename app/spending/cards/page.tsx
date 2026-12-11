@@ -37,7 +37,7 @@ export default async function CreditCardsPage() {
   const formProps = { currency: cur, banks, accounts: payFrom, products: productOptions() };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
       <SectionTabs section="spending" current="/spending/cards" />
       <div className="space-y-3">
         <div>

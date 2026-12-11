@@ -33,12 +33,13 @@ export default async function UpdateValuesPage() {
       units: h?.quantity ?? null,
       current: h ? (h.investment ? h.price : isDebt(a) ? valueToOwed(h.value) : h.value) : null,
       value: h?.value ?? 0,
+      cost: isInvestment(a) && h ? h.cost : null,
       priceSource: isInvestment(a) && !!a.priceUrl,
     }];
   });
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
       <Breadcrumb items={[{ label: "Record", href: "/record" }, { label: "Update balances and prices" }]} />
       <div>
         <h1 className="text-3xl">Update balances and prices</h1>

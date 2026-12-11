@@ -78,7 +78,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
     .map((p) => (debt ? { ...p, value: shown(p.value), cost: shown(p.cost) } : p));
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-6">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
       <Breadcrumb items={[{ label: "Assets", href: "/accounts" }, { label: account.name }]} />
       <div>
         <p className="eyebrow">{account.categoryName} · {labelOf(TYPES, account.type)} · {labelOf(LIQUIDITY, account.liquidity)}</p>

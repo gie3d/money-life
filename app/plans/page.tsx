@@ -48,7 +48,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/plans">) {
   });
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
       <SectionTabs section="future" current={tab === "income" ? "/plans?tab=income" : "/plans"} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>

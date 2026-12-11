@@ -101,7 +101,7 @@ export default function Nav({ userName, btc }: { userName: string | null; btc: {
   return (
     <>
       <header className="sticky top-0 z-20 border-b border-line bg-surface/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4">
           <Link href="/" className="flex shrink-0 items-center gap-2 text-[1.05rem] font-extrabold tracking-tight">
             {/* The mark: a sprout, money that grows over a life. */}
             <span className="grid size-8 place-items-center rounded-xl bg-brand-soft text-[1.15rem] leading-none" aria-hidden>🌱</span>

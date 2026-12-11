@@ -56,7 +56,7 @@ export default async function MoneyFlowPage({ searchParams }: PageProps<"/spendi
   const firsts = [...assets.flatMap((a) => a.entries.map((e) => e.date.slice(0, 7))), ...income.map((i) => i.month), ...everyday.map((r) => r.month)].sort();
   if (firsts.length === 0) {
     return (
-      <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+      <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
         <SectionTabs section="spending" current="/spending/flow" />
         <div className="card p-8 text-center">
           <h1 className="text-2xl">Nothing to follow yet</h1>
@@ -88,7 +88,7 @@ export default async function MoneyFlowPage({ searchParams }: PageProps<"/spendi
   const stale = f.balances - f.updated;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
       <SectionTabs section="spending" current="/spending/flow" />
       <div>
         <h1 className="text-3xl">Money flow</h1>

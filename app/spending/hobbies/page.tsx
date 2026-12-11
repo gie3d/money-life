@@ -63,7 +63,7 @@ export default async function HobbySpendingPage({ searchParams }: PageProps<"/sp
   const dayMonth = day(today).replace(/,? \d{4}$/, "");
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
       <SectionTabs section="spending" current="/spending/hobbies" />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>

@@ -17,7 +17,7 @@ export default async function GoalsPage() {
   const [goals, versions, { listsOf }] = await Promise.all([listGoals(user.id), listGoalVersions(user.id), goalAssets(user.id)]);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
       <SectionTabs section="future" current="/goals" />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>

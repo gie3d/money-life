@@ -24,6 +24,8 @@ export type ValueRow = {
   current: number | null;
   /** What the asset is worth now. */
   value: number;
+  /** Investments: what the units held cost, fees included; null for balances and debts. */
+  cost: number | null;
   /** An investment with a price source to fetch its latest price from. */
   priceSource: boolean;
 };
@@ -105,6 +107,8 @@ function Table({ rows, currency }: { rows: ValueRow[]; currency: string }) {
   const sum = (list: ValueRow[], f: (r: ValueRow) => number) => list.reduce((s, r) => s + f(r), 0);
   const now = sum(rows, (r) => r.value);
   const next = sum(rows, newValue);
+  const costed = (list: ValueRow[]) => list.filter((r) => r.cost !== null);
+  const allCosted = costed(rows);
 
   return (
     <>
@@ -132,20 +136,23 @@ function Table({ rows, currency }: { rows: ValueRow[]; currency: string }) {
 
       <section className="card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[52rem] text-sm">
+          <table className="w-full min-w-[68rem] text-sm">
             <thead>
               <tr className="eyebrow text-left">
                 <th className="py-2 pl-4 sm:pl-6">Asset</th>
                 <th className="py-2 text-right">Now</th>
                 <th className="py-2 text-right">New</th>
+                <th className="py-2 text-right" title="What the units held cost, fees included (investments only)">Cost</th>
                 <th className="py-2 text-right">Value now</th>
                 <th className="py-2 text-right">New value</th>
-                <th className="py-2 pr-4 text-right sm:pr-6">Change</th>
+                <th className="py-2 text-right">Change</th>
+                <th className="py-2 pr-4 text-right sm:pr-6" title="New value minus cost (investments only)">Profit / loss<span className="block text-[0.65rem] font-normal normal-case tracking-normal text-ink-3">new value − cost</span></th>
               </tr>
             </thead>
             {groupBy(rows, (r) => r.categoryId).map(({ key, items }) => {
               const a = sum(items, (r) => r.value);
               const b = sum(items, newValue);
+              const ci = costed(items);
               return (
                 <tbody key={key}>
                   <tr className="bg-surface-2 font-bold">
@@ -167,11 +174,13 @@ function Table({ rows, currency }: { rows: ValueRow[]; currency: string }) {
                         />
                       )}
                     </td>
+                    <td className="num py-2.5 text-right">{ci.length ? money(sum(ci, (r) => r.cost!), currency) : "—"}</td>
                     <td className="num py-2.5 text-right">{money(a, currency)}</td>
                     <td className="num py-2.5 text-right">{money(b, currency)}</td>
-                    <td className={`num py-2.5 pr-4 text-right sm:pr-6 ${tone(b - a)}`}>
+                    <td className={`num py-2.5 text-right ${tone(b - a)}`}>
                       {Math.abs(b - a) > 0.005 ? <>{signedMoney(b - a, currency)} <span className="block text-xs">{pctOf(b - a, a)}</span></> : "—"}
                     </td>
+                    <VsCost list={ci} value={newValue} currency={currency} py="py-2.5" />
                   </tr>
                   {items.map((r) => {
                     const v = newValue(r);
@@ -208,11 +217,13 @@ function Table({ rows, currency }: { rows: ValueRow[]; currency: string }) {
                           {fetchError[r.id] && <p role="alert" className="mt-1 max-w-64 text-right text-xs text-miss-text ml-auto">{fetchError[r.id]}</p>}
                           {fetched[r.id] && !fetchError[r.id] && <p className="mt-1 text-right text-xs text-ink-3">Fetched · check, then save</p>}
                         </td>
+                        <td className="num py-2.5 text-right text-ink-3">{r.cost === null ? "—" : money(r.cost, currency)}</td>
                         <td className="num py-2.5 text-right">{money(r.value, currency)}</td>
                         <td className={`num py-2.5 text-right ${has ? "font-semibold" : "text-ink-3"}`}>{money(v, currency)}</td>
-                        <td className={`num py-2.5 pr-4 text-right sm:pr-6 ${tone(change)}`}>
+                        <td className={`num py-2.5 text-right ${tone(change)}`}>
                           {has && Math.abs(change) > 0.005 ? <>{signedMoney(change, currency)} <span className="block text-xs">{pctOf(change, r.value)}</span></> : "—"}
                         </td>
+                        <VsCost list={r.cost === null ? [] : [r]} value={newValue} currency={currency} py="py-2.5" />
                       </tr>
                     );
                   })}
@@ -222,16 +233,30 @@ function Table({ rows, currency }: { rows: ValueRow[]; currency: string }) {
             <tfoot>
               <tr className="font-bold">
                 <td className="py-3 pl-4 sm:pl-6" colSpan={3}>Total</td>
+                <td className="num py-3 text-right" title="Investments only">{allCosted.length ? money(sum(allCosted, (r) => r.cost!), currency) : "—"}</td>
                 <td className="num py-3 text-right">{money(now, currency)}</td>
                 <td className="num py-3 text-right">{money(next, currency)}</td>
-                <td className={`num py-3 pr-4 text-right sm:pr-6 ${tone(next - now)}`}>
+                <td className={`num py-3 text-right ${tone(next - now)}`}>
                   {Math.abs(next - now) > 0.005 ? <>{signedMoney(next - now, currency)} <span className="block text-xs">{pctOf(next - now, now)}</span></> : "—"}
                 </td>
+                <VsCost list={allCosted} value={newValue} currency={currency} py="py-3" />
               </tr>
             </tfoot>
           </table>
         </div>
       </section>
     </>
+  );
+}
+
+/** New value of the investments in `list` against what they cost: the amount, and below it the share of cost. */
+function VsCost({ list, value, currency, py }: { list: ValueRow[]; value: (r: ValueRow) => number; currency: string; py: string }) {
+  if (list.length === 0) return <td className={`num ${py} pr-4 text-right text-ink-3 sm:pr-6`}>—</td>;
+  const cost = list.reduce((s, r) => s + (r.cost ?? 0), 0);
+  const pl = list.reduce((s, r) => s + value(r), 0) - cost;
+  return (
+    <td className={`num ${py} pr-4 text-right sm:pr-6 ${tone(pl)}`}>
+      {signedMoney(pl, currency)} <span className="block text-xs">{pctOf(pl, cost)}</span>
+    </td>
   );
 }
