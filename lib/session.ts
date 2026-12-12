@@ -3,7 +3,7 @@ import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "no
 import { promisify } from "node:util";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { btcFx } from "./btc";
 import { pool } from "./db";
 import type { User } from "./types";
@@ -60,13 +60,13 @@ export const getUser = cache(async (): Promise<User | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const { rows } = await pool.query(
-    `SELECT u.id, u.email, u.name, u.currency FROM sessions s JOIN users u ON u.id = s.user_id
+    `SELECT u.id, u.email, u.name, u.currency, u.is_admin FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = $1 AND s.expires_at > now()`,
     [sha(token)],
   );
   if (!rows[0]) return null;
   const btc = (await btcFx(Number(rows[0].id))) !== null;
-  return { id: Number(rows[0].id), email: rows[0].email, name: rows[0].name, currency: btc ? "BTC" : rows[0].currency, baseCurrency: rows[0].currency, btcStandard: btc };
+  return { id: Number(rows[0].id), email: rows[0].email, name: rows[0].name, currency: btc ? "BTC" : rows[0].currency, baseCurrency: rows[0].currency, btcStandard: btc, isAdmin: rows[0].is_admin === true };
 });
 
 export async function requireUser(): Promise<User> {
@@ -82,5 +82,12 @@ export async function requireUser(): Promise<User> {
 export async function requireEditable(): Promise<User> {
   const user = await requireUser();
   if (user.btcStandard) throw new Error("BTC Standard is on: amounts are shown in BTC and can't be recorded or changed. Turn it off in Settings first.");
+  return user;
+}
+
+/** For admin pages and actions. Anyone else gets a 404, so the pages don't show they exist. */
+export async function requireAdmin(): Promise<User> {
+  const user = await requireUser();
+  if (!user.isAdmin) notFound();
   return user;
 }

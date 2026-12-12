@@ -32,3 +32,11 @@ To put the database back to a backup (everything in it now is replaced; a copy o
      ./restore.sh data/backups/money-life-20261118-030000.dump
 Run ./restore.sh with nothing after it to list the backups.
 Choose the password before the first start: Postgres ignores later changes to it.
+
+Admins
+An admin can see every user (Settings > Manage users) and remove one. There is no way to become an admin from the
+app: promote someone with SQL on the server, after they have signed up:
+     sudo docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+       -c "UPDATE users SET is_admin = true WHERE email = 'you@example.com';"
+Set it to false the same way to demote. They see the change on their next page load. An admin can't remove
+themselves or another admin.

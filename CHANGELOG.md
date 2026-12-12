@@ -4,6 +4,16 @@ Newest first. This file is shown in the app at `/releases` (the "Release notes" 
 `## [version] - date` headings as they are. When you ship a change, add a new version at the top and bump `version`
 in `package.json` to match. Under each `###` section, add an `*Open:*` line linking to the page it changed.
 
+## [1.19.0] - 2026-12-12
+
+### Admins can manage users
+*Open:* [Settings](/settings)
+- An **admin** sees a *Users* card in Settings, listing everyone who has signed up: name, email, currency, when they
+  joined, how many assets they have and whether they're signed in.
+- An admin can **remove a user**, with everything they entered, after confirming. Admins can't remove themselves or
+  another admin.
+- Admins are made only with SQL on the server (see the install README); nothing in the app can make one.
+
 ## [1.18.0] - 2026-12-09
 
 ### Save toward a bill

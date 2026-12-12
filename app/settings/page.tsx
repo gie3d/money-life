@@ -45,6 +45,16 @@ export default async function SettingsPage() {
         </form>
       </section>
 
+      {user.isAdmin && (
+        <section className="card flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
+          <div className="max-w-xl">
+            <h2 className="text-lg">Users</h2>
+            <p className="text-xs text-ink-3">You&apos;re an admin: see everyone who has signed up and remove an account.</p>
+          </div>
+          <Link href="/admin/users" className="btn btn-quiet">Manage users</Link>
+        </section>
+      )}
+
       <NameForm name={user.name} email={user.email} />
       <PasswordForm />
 
