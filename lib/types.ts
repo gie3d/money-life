@@ -6,6 +6,8 @@ export type User = {
   baseCurrency: string;
   /** True while amounts are converted to BTC for display. */
   btcStandard: boolean;
+  /** Can list and remove users. Only set with SQL on the server (see db/042_admin.sql). */
+  isAdmin: boolean;
 };
 
 export type Account = {
