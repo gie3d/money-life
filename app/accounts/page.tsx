@@ -6,7 +6,6 @@ import AccountForm from "@/components/AccountForm";
 import WhereItGoes from "@/components/WhereItGoes";
 import Info from "@/components/Info";
 import TrendCell from "@/components/TrendCell";
-import ReturnBars from "@/components/ReturnBars";
 import { listAccounts, listCategories, listEntries, listPrices, listTrades } from "@/lib/data";
 import { compactMoney, day, money, pct, signedCompact, signedMoney, tone, unitPrice, units } from "@/lib/format";
 import { balanceTrend, sixMonthTrend } from "@/lib/trend";
@@ -86,17 +85,9 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
   const Columns = ({ trend, name, cost, perYear }: { trend: T; name: string; cost: ReturnType<typeof onCost>; perYear: ReturnType<typeof yearly> }) => (
     <>
       <div className="hidden w-[15.5rem] shrink-0 justify-end sm:flex">{trend && <TrendCell trend={trend} name={name} currency={cur} />}</div>
-      <div className="hidden w-52 shrink-0 items-center justify-end gap-3 text-right md:flex lg:w-[17rem]">
+      <div className="hidden w-52 shrink-0 text-right md:block">
         {cost && (
           <>
-            {/* On a wide screen, the result in its two parts, held and sold, when there is something sold to compare. */}
-            <span className="hidden w-14 shrink-0 lg:block">
-              {Math.abs(cost.realized) >= 0.5 && (
-                <ReturnBars held={cost.pl} sold={cost.realized}
-                  title={`On what is still held ${signedMoney(cost.pl, cur)}, taken by selling ${signedMoney(cost.realized, cur)}: ${signedMoney(cost.pl + cost.realized, cur)} in all`} />
-              )}
-            </span>
-            <div className="min-w-0">
             <p className={`num text-sm font-semibold ${tone(cost.pl)}`} title={`Value against what the units held cost, ${money(cost.cost, cur)} with fees`}>{signedMoney(cost.pl, cur)} ({pct(cost.plPct)})</p>
             {/* One short line under it: profit taken by selling and the yearly return when there are any, else the cost.
                 The words that explain them are in the tooltip, so the row stays two lines like the others. */}
@@ -112,7 +103,6 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
             ) : (
               <p className="num text-xs text-ink-3">on cost {compactMoney(cost.cost, cur)}</p>
             )}
-            </div>
           </>
         )}
       </div>
@@ -143,13 +133,13 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
             )}
             {invs.length > 0 && <span>· investments <span className={`num font-semibold ${tone(invPl)}`}>{signedMoney(invPl, cur)} ({pct(invCost > 0 ? invPl / invCost : null)})</span></span>}
             {archivedCount > 0 && <span>· {archivedCount} archived, not counted</span>}
-            <Info label="About the small charts">Each small chart starts on the date at its left, the last 6 months or the day an asset first held anything. The line is the value itself, so money moved or sold shows as a step. Beside it is the change since that date, as a percentage and an amount: green for a gain, red for a loss, with money added or taken out set aside. The next column, and the investments total above, are different: value against what the units still held cost, fees included. Profit already taken by selling isn&apos;t in it, so it is shown under it as sold: the two together are the whole result, and on a wide screen the two small bars beside them show the two parts, held on top and sold below, green to the right for a gain and red to the left for a loss. Next to it, /yr is the average return a year from the first money in to the latest price, compounded, with each amount paid in or taken out counted from its own date. It shows once an investment has been held a year or more. Units moved between your own assets would count as sold by one and bought by the other, so an asset that has moved units in or out has it only on the row of its category, when the other side is in the same category.</Info>
+            <Info label="About the small charts">Each small chart starts on the date at its left, the last 6 months or the day an asset first held anything. The line is the value itself, so money moved or sold shows as a step. Beside it is the change since that date, as a percentage and an amount: green for a gain, red for a loss, with money added or taken out set aside. The next column, and the investments total above, are different: value against what the units still held cost, fees included. Profit already taken by selling isn&apos;t in it, so it is shown under it as sold: the two together are the whole result. Next to it, /yr is the average return a year from the first money in to the latest price, compounded, with each amount paid in or taken out counted from its own date. It shows once an investment has been held a year or more. Units moved between your own assets would count as sold by one and bought by the other, so an asset that has moved units in or out has it only on the row of its category, when the other side is in the same category.</Info>
           </p>
           {/* Column names, at the same widths as the columns in each card below (the 1px of the card's border aside), kept in view under the top bar while the cards scroll. */}
           <div aria-hidden className="eyebrow sticky top-[57px] z-10 mb-0 flex items-end gap-3 bg-ground py-2 px-[calc(1rem+1px)] sm:px-[calc(1.5rem+1px)]">
             <div className="min-w-0 flex-1">Asset</div>
             <div className="hidden w-[15.5rem] shrink-0 text-right sm:block">Last 6 months</div>
-            <div className="hidden w-52 shrink-0 text-right md:block lg:w-[17rem]">Return on cost</div>
+            <div className="hidden w-52 shrink-0 text-right md:block">Return on cost</div>
             <div className="w-40 shrink-0 text-right sm:w-44">Value</div>
           </div>
           {groups.map(({ category, members, sum, headTrend }) => (
