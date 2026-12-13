@@ -67,9 +67,14 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
     return { cost, pl, plPct: pl / cost };
   };
   // Average return a year over each investment's whole history, money in and out weighted by when it moved.
+  // A transfer counts as a sale at that day's price on one side and a purchase on the other, so it only cancels out
+  // when both sides are in the set: otherwise the sender keeps the rise up to the move and the receiver gets what came
+  // after. Only shown, then, when every transfer stays within the set (for a single asset, when it has none).
   const yearly = (ids: number[]) => {
     const own = active.filter((a) => isInvestment(a) && !isWallet(a) && ids.includes(a.id));
-    return own.length === 0 ? null : yearlyReturn(own.map((a) => accountEntries(a, entries, trades, prices)));
+    const inSet = new Set(own.map((a) => a.id));
+    const leaves = trades.some((t) => t.transfer && inSet.has(t.accountId) && !inSet.has(t.transfer.otherAccountId));
+    return own.length === 0 || leaves ? null : yearlyReturn(own.map((a) => accountEntries(a, entries, trades, prices)));
   };
   // Every row has the same columns, each a fixed width even when empty, so they line up down the page:
   // name, small chart, change over the chart's period, profit or loss on cost, value.
@@ -128,7 +133,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
             )}
             {invs.length > 0 && <span>· investments <span className={`num font-semibold ${tone(invPl)}`}>{signedMoney(invPl, cur)} ({pct(invCost > 0 ? invPl / invCost : null)})</span></span>}
             {archivedCount > 0 && <span>· {archivedCount} archived, not counted</span>}
-            <Info label="About the small charts">Each small chart starts on the date at its left, the last 6 months or the day an asset first held anything. The line is the value itself, so money moved or sold shows as a step. The percentage beside it and the amount after it are the change since that date: green for a gain, red for a loss, with money added or taken out set aside. The investments total above, and the column after that (profit or loss on cost), are different: value against what the units still held cost, fees included. Cost / unit is that cost divided by the units held. The last column, / yr, is the average return a year from the first money in to the latest price, compounded: each amount paid in or taken out counts from its own date, so money added recently weighs less. It shows once an investment has been held a year or more.</Info>
+            <Info label="About the small charts">Each small chart starts on the date at its left, the last 6 months or the day an asset first held anything. The line is the value itself, so money moved or sold shows as a step. The percentage beside it and the amount after it are the change since that date: green for a gain, red for a loss, with money added or taken out set aside. The investments total above, and the column after that (profit or loss on cost), are different: value against what the units still held cost, fees included. Cost / unit is that cost divided by the units held. The last column, / yr, is the average return a year from the first money in to the latest price, compounded: each amount paid in or taken out counts from its own date, so money added recently weighs less. It shows once an investment has been held a year or more. Units moved between your own assets would count as sold by one and bought by the other, so an asset that has moved units in or out has it only on the row of its category, when the other side is in the same category.</Info>
           </p>
           {groups.map(({ category, members, sum, headTrend }) => (
             <section key={category.id} className="card divide-y divide-line overflow-hidden">
