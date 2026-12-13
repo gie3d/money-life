@@ -12,6 +12,9 @@ export const money = (n: number, currency: string, opts: Intl.NumberFormatOption
 export const compactMoney = (n: number, currency: string) =>
   money(n, currency, { notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: currency === "BTC" ? 3 : 2 });
 
+/** A shortened amount with its sign, such as +THB 89.9K. */
+export const signedCompact = (n: number, currency: string) => (n > 0 ? "+" : n < 0 ? "−" : "") + compactMoney(Math.abs(n), currency);
+
 export const signedMoney = (n: number, currency: string) =>
   (n > 0 ? "+" : n < 0 ? "−" : "") + money(Math.abs(n), currency);
 

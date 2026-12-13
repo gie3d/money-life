@@ -4,6 +4,14 @@ Newest first. This file is shown in the app at `/releases` (the "Release notes" 
 `## [version] - date` headings as they are. When you ship a change, add a new version at the top and bump `version`
 in `package.json` to match. Under each `###` section, add an `*Open:*` line linking to the page it changed.
 
+## [1.21.2] - 2026-12-13
+
+### Profit taken by selling, on Assets
+*Open:* [Assets](/accounts)
+- Under the return on cost, an investment or category that has sold at a profit (or a loss) now shows it, such as
+  *+THB 89.9K taken by selling*. Return on cost counts only what is still held, so with this the two add up to the
+  whole result, the one the yearly return is worked out from.
+
 ## [1.21.1] - 2026-12-13
 
 ### Backups to Dropbox
