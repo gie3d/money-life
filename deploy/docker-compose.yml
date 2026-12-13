@@ -29,8 +29,8 @@ services:
     ports:
       - "${WEB_PORT:-3333}:3000"
 
-  # A full dump of the database once a day (BACKUP_EVERY_HOURS) into ./data/backups, the last 14 days kept
-  # (BACKUP_KEEP_DAYS). Put one back with ./restore.sh; copy them off this machine with `make backup-pull`.
+  # A full dump of the database once a day (BACKUP_EVERY_HOURS) into ./data/backups, the newest 3 kept
+  # (BACKUP_KEEP). Put one back with ./restore.sh; copy them off this machine with `make backup-pull`.
   backup:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -43,7 +43,7 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD}
       PGDATABASE: ${POSTGRES_DB}
       BACKUP_EVERY_HOURS: ${BACKUP_EVERY_HOURS:-24}
-      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_KEEP: ${BACKUP_KEEP:-3}
     volumes:
       - ./data/backups:/backups
       - ./backup.sh:/backup.sh:ro

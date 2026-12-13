@@ -20,8 +20,8 @@ Update later: copy a new money-life-image.tar.gz over, then
 Data lives in ./data/postgres next to docker-compose.yml.
 
 Backups
-The `backup` service writes a full copy of the database to ./data/backups once a day and keeps the last 14 days
-(change BACKUP_EVERY_HOURS and BACKUP_KEEP_DAYS in .env). The first one is written when it starts. Check them:
+The `backup` service writes a full copy of the database to ./data/backups once a day and keeps the newest 3
+(change BACKUP_EVERY_HOURS and BACKUP_KEEP in .env). The first one is written when it starts. Check them:
      ls -lh data/backups
      sudo docker compose logs backup
 They sit on the same disk as the database, so also copy them somewhere else now and then. From the computer you
