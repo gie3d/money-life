@@ -4,6 +4,27 @@ Newest first. This file is shown in the app at `/releases` (the "Release notes" 
 `## [version] - date` headings as they are. When you ship a change, add a new version at the top and bump `version`
 in `package.json` to match. Under each `###` section, add an `*Open:*` line linking to the page it changed.
 
+## [1.21.0] - 2026-12-13
+
+### Average return a year on Assets
+*Open:* [Assets](/accounts)
+- Investments and their categories show their **average return a year**, compounded, from the first money in to the
+  latest price. Money paid in or taken out counts from its own date, so money added recently weighs less.
+- It shows once an investment has been held a year or more. An asset that moved units to or from another of your
+  assets has it only on its category's row, when both sides are in that category.
+- The rows are easier to read: **three columns** (the last 6 months with the change beside the chart, return on cost
+  with the yearly return under it, and value), cost per unit next to the units held, and **column names** that stay
+  in view while you scroll.
+
+### Wider Update balances and prices
+*Open:* [Update balances and prices](/update)
+- The page is wider, so its table fits without scrolling sideways on a wide screen.
+
+### Backups: the newest 3, and a copy in Google Drive
+- The server now keeps the **newest 3 backups** instead of 14 days of them (`BACKUP_KEEP` in `.env`).
+- A new `offsite` service copies each backup to **Google Drive** (or any rclone remote) and keeps copies there for
+  90 days. It needs a one-time sign-in to Google; see the install README.
+
 ## [1.20.0] - 2026-12-13
 
 ### A code to sign up
