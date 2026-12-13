@@ -1,7 +1,5 @@
 import Sparkline from "./Sparkline";
-import { compactMoney, day, pct } from "@/lib/format";
-
-const signedCompact = (n: number, currency: string) => (n > 0 ? "+" : n < 0 ? "−" : "") + compactMoney(Math.abs(n), currency);
+import { compactMoney, day, pct, signedCompact } from "@/lib/format";
 import type { Trend } from "@/lib/trend";
 
 /** The small 6-month chart and the return beside it, for an asset or a group. Hidden on narrow screens unless `always`. */
