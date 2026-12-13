@@ -39,7 +39,7 @@ export default async function UpdateValuesPage() {
   });
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6">
+    <div className="mx-auto max-w-[92rem] space-y-5 px-4 py-6">
       <Breadcrumb items={[{ label: "Record", href: "/record" }, { label: "Update balances and prices" }]} />
       <div>
         <h1 className="text-3xl">Update balances and prices</h1>
