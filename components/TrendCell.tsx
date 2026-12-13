@@ -12,7 +12,7 @@ export default function TrendCell({ trend, name, currency, always = false }: { t
     <div className={`${always ? "flex" : "hidden sm:flex"} shrink-0 items-center justify-end gap-2`} title={`Since ${day(trend.since)}`}>
       <Sparkline points={trend.points} width={124} height={40} startLabel={`${day(trend.since, false)} · ${compactMoney(trend.points[0]?.value ?? 0, currency)}`} currency={currency} balance={trend.balance} tone={trend.tone} label={`${name}, since ${day(trend.since)}: ${trend.balance ? (trend.tone === "up" ? "up" : trend.tone === "down" ? "down" : "no change") : word}${trend.returnPct !== null ? ` of ${pct(trend.returnPct)}` : ""}`} />
       {/* The change since the chart's start: the return and the amount, or for a plain balance the amount alone. */}
-      <span className="num w-20 text-right text-xs leading-snug">
+      <span className="num w-24 whitespace-nowrap text-right text-xs leading-snug">
         <span className={`block font-semibold ${trend.tone === "up" ? "text-go-text" : trend.tone === "down" ? "text-miss-text" : "text-ink-3"}`}>
           {trend.balance ? signedCompact(trend.gain, currency) : pct(trend.returnPct)}
         </span>
