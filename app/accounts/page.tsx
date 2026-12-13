@@ -7,7 +7,7 @@ import WhereItGoes from "@/components/WhereItGoes";
 import Info from "@/components/Info";
 import TrendCell from "@/components/TrendCell";
 import { listAccounts, listCategories, listEntries, listPrices, listTrades } from "@/lib/data";
-import { day, money, pct, signedMoney, tone, unitPrice, units } from "@/lib/format";
+import { compactMoney, day, money, pct, signedMoney, tone, unitPrice, units } from "@/lib/format";
 import { balanceTrend, sixMonthTrend } from "@/lib/trend";
 import { accountEntries, holdings } from "@/lib/portfolio";
 import { yearlyReturn } from "@/lib/xirr";
@@ -77,32 +77,22 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
     return own.length === 0 || leaves ? null : yearlyReturn(own.map((a) => accountEntries(a, entries, trades, prices)));
   };
   // Every row has the same columns, each a fixed width even when empty, so they line up down the page:
-  // name, small chart, change over the chart's period, profit or loss on cost, value.
+  // name, small chart with its change, return on cost (and a year, where it can be worked out), value.
   type T = ReturnType<typeof trendOf>;
-  const Columns = ({ trend, name, cost, under, perYear }: { trend: T; name: string; cost: ReturnType<typeof onCost>; under: (cost: number) => string; perYear: ReturnType<typeof yearly> }) => (
+  const Columns = ({ trend, name, cost, perYear }: { trend: T; name: string; cost: ReturnType<typeof onCost>; perYear: ReturnType<typeof yearly> }) => (
     <>
-      <div className="hidden w-[12.75rem] shrink-0 justify-end sm:flex">{trend && <TrendCell trend={trend} name={name} currency={cur} />}</div>
-      <div className="hidden w-36 shrink-0 text-right md:block">
-        {trend && (
-          <>
-            <p className={`num text-sm font-semibold ${tone(trend.gain)}`}>{signedMoney(trend.gain, cur)}</p>
-            <p className="text-xs text-ink-3">since {day(trend.since, false)}</p>
-          </>
-        )}
-      </div>
-      <div className="hidden w-48 shrink-0 text-right md:block">
+      <div className="hidden w-[14.5rem] shrink-0 justify-end sm:flex">{trend && <TrendCell trend={trend} name={name} currency={cur} />}</div>
+      <div className="hidden w-52 shrink-0 text-right md:block">
         {cost && (
           <>
-            <p className={`num text-sm font-semibold ${tone(cost.pl)}`} title={`Value against what it cost, ${money(cost.cost, cur)} with fees`}>{signedMoney(cost.pl, cur)} ({pct(cost.plPct)})</p>
-            <p className="num text-xs text-ink-3">{under(cost.cost)}</p>
-          </>
-        )}
-      </div>
-      <div className="hidden w-28 shrink-0 text-right xl:block">
-        {perYear && (
-          <>
-            <p className={`num text-sm font-semibold ${tone(perYear.rate)}`} title="Average return a year since the first money went in, compounded, with each amount paid in or taken out counted from its own date">{pct(perYear.rate)} / yr</p>
-            <p className="num text-xs text-ink-3">over {perYear.years.toFixed(1)} yrs</p>
+            <p className={`num text-sm font-semibold ${tone(cost.pl)}`} title={`Value against what the units held cost, ${money(cost.cost, cur)} with fees`}>{signedMoney(cost.pl, cur)} ({pct(cost.plPct)})</p>
+            {perYear ? (
+              <p className="num text-xs text-ink-3" title="Average return a year since the first money went in, compounded, with each amount paid in or taken out counted from its own date">
+                <span className={`font-semibold ${tone(perYear.rate)}`}>{pct(perYear.rate)} a year</span> over {perYear.years.toFixed(1)} yrs
+              </p>
+            ) : (
+              <p className="num text-xs text-ink-3">on cost {compactMoney(cost.cost, cur)}</p>
+            )}
           </>
         )}
       </div>
@@ -133,7 +123,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
             )}
             {invs.length > 0 && <span>· investments <span className={`num font-semibold ${tone(invPl)}`}>{signedMoney(invPl, cur)} ({pct(invCost > 0 ? invPl / invCost : null)})</span></span>}
             {archivedCount > 0 && <span>· {archivedCount} archived, not counted</span>}
-            <Info label="About the small charts">Each small chart starts on the date at its left, the last 6 months or the day an asset first held anything. The line is the value itself, so money moved or sold shows as a step. The percentage beside it and the amount after it are the change since that date: green for a gain, red for a loss, with money added or taken out set aside. The investments total above, and the column after that (profit or loss on cost), are different: value against what the units still held cost, fees included. Cost / unit is that cost divided by the units held. The last column, / yr, is the average return a year from the first money in to the latest price, compounded: each amount paid in or taken out counts from its own date, so money added recently weighs less. It shows once an investment has been held a year or more. Units moved between your own assets would count as sold by one and bought by the other, so an asset that has moved units in or out has it only on the row of its category, when the other side is in the same category.</Info>
+            <Info label="About the small charts">Each small chart starts on the date at its left, the last 6 months or the day an asset first held anything. The line is the value itself, so money moved or sold shows as a step. Beside it is the change since that date, as a percentage and an amount: green for a gain, red for a loss, with money added or taken out set aside. The next column, and the investments total above, are different: value against what the units still held cost, fees included (profit already taken by selling isn&apos;t in it). Under it is the average return a year from the first money in to the latest price, compounded, with each amount paid in or taken out counted from its own date. It shows once an investment has been held a year or more. Units moved between your own assets would count as sold by one and bought by the other, so an asset that has moved units in or out has it only on the row of its category, when the other side is in the same category.</Info>
           </p>
           {groups.map(({ category, members, sum, headTrend }) => (
             <section key={category.id} className="card divide-y divide-line overflow-hidden">
@@ -143,7 +133,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
                   <h2 className="truncate text-lg">{category.name}</h2>
                   <p className="text-xs text-ink-3">{labelOf(TYPES, category.type)} · {members.length} {members.length === 1 ? "asset" : "assets"}</p>
                 </div>
-                <Columns trend={headTrend} name={category.name} cost={onCost(members.map((a) => a.id))} perYear={yearly(members.map((a) => a.id))} under={(c) => `on cost ${money(c, cur)}`} />
+                <Columns trend={headTrend} name={category.name} cost={onCost(members.map((a) => a.id))} perYear={yearly(members.map((a) => a.id))} />
                 <div className="w-40 shrink-0 text-right sm:w-44">
                   <p className="num text-lg font-bold">{money(sum, cur)}</p>
                   <p className="num whitespace-nowrap text-xs text-ink-3">
@@ -162,11 +152,11 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
                       <p className="text-xs text-ink-3">
                         {labelOf(LIQUIDITY, a.liquidity)}
                         {latest?.investment && !isWallet(a) && latest.quantity ? (
-                          <span className="num"> · {units(latest.quantity)} units<span className="md:hidden"> · cost {unitPrice(latest.cost / latest.quantity, cur)} / unit</span></span>
+                          <span className="num"> · {units(latest.quantity)} units · cost {unitPrice(latest.cost / latest.quantity, cur)} / unit</span>
                         ) : null}
                       </p>
                     </div>
-                    <Columns trend={trend} name={a.name} cost={a.archived ? null : onCost([a.id])} perYear={a.archived ? null : yearly([a.id])} under={() => latest?.quantity ? `cost ${unitPrice(latest.cost / latest.quantity, cur)} / unit` : "on cost"} />
+                    <Columns trend={trend} name={a.name} cost={a.archived ? null : onCost([a.id])} perYear={a.archived ? null : yearly([a.id])} />
                     <div className="w-40 shrink-0 text-right sm:w-44">
                       <p className="num font-semibold">{latest ? money(latest.value, cur) : "Nothing recorded yet"}</p>
                       {latest && (
