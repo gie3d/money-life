@@ -9,7 +9,7 @@ in `package.json` to match. Under each `###` section, add an `*Open:*` line link
 ### Profit taken by selling, on Assets
 *Open:* [Assets](/accounts)
 - Under the return on cost, an investment or category that has sold at a profit (or a loss) now shows it, beside
-  the yearly return: *+THB 89.9K sold · +2.1%/yr*. Return on cost counts only what is still held, so with this the
+  the yearly return: *SOLD +THB 89.9K · YEARLY +2.1%*, with the return on cost above marked *HELD*. Return on cost counts only what is still held, so with this the
   two add up to the whole result, the one the yearly return is worked out from. Hover for the full amounts.
 
 ## [1.21.1] - 2026-12-13
