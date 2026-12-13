@@ -4,6 +4,18 @@ Newest first. This file is shown in the app at `/releases` (the "Release notes" 
 `## [version] - date` headings as they are. When you ship a change, add a new version at the top and bump `version`
 in `package.json` to match. Under each `###` section, add an `*Open:*` line linking to the page it changed.
 
+## [1.20.0] - 2026-12-13
+
+### A code to sign up
+*Open:* [Create account](/signup)
+- Creating an account now needs a **sign-up code**, which whoever runs the server keeps in a file
+  (`data/secrets/signup-code.txt`; see the install README). Only people given the code can join.
+- With no code set, sign-up is **closed**: the page says so and *Sign in* stops offering it. Existing accounts sign in
+  as before.
+- A wrong code takes a moment to answer, so it can't be guessed quickly, and the code is checked before anything else,
+  so the form tells someone without it nothing about which emails have accounts.
+- The code can be changed by writing a new one into the file, with no restart.
+
 ## [1.19.0] - 2026-12-12
 
 ### Admins can manage users

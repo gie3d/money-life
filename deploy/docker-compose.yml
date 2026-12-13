@@ -26,6 +26,9 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       # Optional: enables "Describe the purchase" on the card advisor. Only the typed sentence is sent.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    # Sign-up needs the code in ./data/secrets/signup-code.txt (read-only here). No file: nobody can sign up.
+    volumes:
+      - ./data/secrets:/app/data/secrets:ro
     ports:
       - "${WEB_PORT:-3333}:3000"
 
