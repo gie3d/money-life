@@ -34,29 +34,25 @@ They sit on the same disk as the database, so also copy them somewhere else now 
 deploy from:
      make backup-pull          # copies them into ./backups there
 
-Backups to Google Drive
-The `offsite` service copies each new backup to a "money-life-backups" folder in your Google Drive (checked every
-hour) and removes copies there after 90 days (OFFSITE_EVERY_MINUTES and OFFSITE_KEEP_DAYS in .env). It does nothing
-until it can sign in to Google, set up once:
-  1. On a computer with a browser (a Mac with Homebrew here), get a Google sign-in for rclone:
-       brew install rclone
-       rclone authorize "drive"
-     Sign in to Google when the browser opens; copy the token it prints, everything from { to }.
-  2. Here, give it to rclone:
-       mkdir -p data/rclone
-       sudo docker run --rm -it -v $PWD/data/rclone:/config/rclone rclone/rclone:1 config
-     n (new remote), name: gdrive, storage: drive, client_id and client_secret: leave empty,
-     scope: drive.file (rclone then sees only the files it made, not the rest of your Drive),
-     service_account_file: leave empty, advanced config: n, "Use web browser to automatically authenticate": n,
-     then paste the token. Shared drive: n. Keep, then q to quit.
+Backups to Dropbox
+The `offsite` service copies each new backup to a "money-life-backups" folder in your Dropbox (checked every hour)
+and removes copies there after 90 days (OFFSITE_EVERY_MINUTES and OFFSITE_KEEP_DAYS in .env). It does nothing until
+it can sign in, set up once:
+  1. On a computer with a browser (a Mac: brew install rclone), sign in to Dropbox for rclone:
+       rclone config create offsite dropbox
+     That saves the sign-in as a remote named "offsite" in the Mac's rclone config (rclone config file says where).
+  2. Copy just that remote here, as rclone/rclone.conf next to docker-compose.yml:
+       mkdir -p rclone
+       ssh <you>@<mac> rclone config show offsite > rclone/rclone.conf     # or paste it in with nano
+     It starts with the line [offsite].
   3. Restart it and check that it copied:
        sudo docker compose up -d offsite
        sudo docker compose logs offsite
-     A "money-life-backups" folder appears in your Drive.
-data/rclone/rclone.conf can reach the files rclone made in your Drive: keep it as private as .env.
-To encrypt the copies before they leave, add an rclone "crypt" remote over gdrive (same config command) and set
-OFFSITE_REMOTE to it, e.g. OFFSITE_REMOTE=gdrive-crypt: ; keep its passwords somewhere safe, without them the copies
-can't be read.
+     A "money-life-backups" folder appears in your Dropbox.
+Google Drive or another service works the same way: make the "offsite" remote for it instead (for Google Drive,
+rclone config create offsite drive scope=drive.file). rclone/rclone.conf can reach your Dropbox: keep it as private
+as .env. To encrypt the copies before they leave, add an rclone "crypt" remote over offsite and set OFFSITE_REMOTE
+to it; keep its passwords somewhere safe, without them the copies can't be read.
 
 To put the database back to a backup (everything in it now is replaced; a copy of it is saved first):
      ./restore.sh data/backups/money-life-20261118-030000.dump

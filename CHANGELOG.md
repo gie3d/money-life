@@ -4,6 +4,13 @@ Newest first. This file is shown in the app at `/releases` (the "Release notes" 
 `## [version] - date` headings as they are. When you ship a change, add a new version at the top and bump `version`
 in `package.json` to match. Under each `###` section, add an `*Open:*` line linking to the page it changed.
 
+## [1.21.1] - 2026-12-13
+
+### Backups to Dropbox
+- The `offsite` copy of the backups goes to **Dropbox**, or any service rclone knows, through one remote named
+  `offsite`. Setting it up is one sign-in on a computer with a browser and one file copied to the server; see the
+  install README.
+
 ## [1.21.0] - 2026-12-13
 
 ### Average return a year on Assets
