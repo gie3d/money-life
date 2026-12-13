@@ -26,11 +26,14 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       # Optional: enables "Describe the purchase" on the card advisor. Only the typed sentence is sent.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    # Sign-up needs the code in ./data/secrets/signup-code.txt (read-only here). No file: nobody can sign up.
+    volumes:
+      - ./data/secrets:/app/data/secrets:ro
     ports:
       - "${WEB_PORT:-3333}:3000"
 
-  # A full dump of the database once a day (BACKUP_EVERY_HOURS) into ./data/backups, the last 14 days kept
-  # (BACKUP_KEEP_DAYS). Put one back with ./restore.sh; copy them off this machine with `make backup-pull`.
+  # A full dump of the database once a day (BACKUP_EVERY_HOURS) into ./data/backups, the newest 3 kept
+  # (BACKUP_KEEP). Put one back with ./restore.sh; copy them off this machine with `make backup-pull`.
   backup:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -43,8 +46,24 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD}
       PGDATABASE: ${POSTGRES_DB}
       BACKUP_EVERY_HOURS: ${BACKUP_EVERY_HOURS:-24}
-      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_KEEP: ${BACKUP_KEEP:-3}
     volumes:
       - ./data/backups:/backups
       - ./backup.sh:/backup.sh:ro
     entrypoint: ["sh", "/backup.sh"]
+
+  # Copies the backups off this machine, to Google Drive by default (OFFSITE_REMOTE), and keeps them there
+  # OFFSITE_KEEP_DAYS days. Does nothing until rclone is set up in ./data/rclone: see README.txt.
+  offsite:
+    image: rclone/rclone:1
+    restart: unless-stopped
+    environment:
+      OFFSITE_REMOTE: ${OFFSITE_REMOTE:-gdrive:money-life-backups}
+      OFFSITE_EVERY_MINUTES: ${OFFSITE_EVERY_MINUTES:-60}
+      OFFSITE_KEEP_DAYS: ${OFFSITE_KEEP_DAYS:-90}
+    volumes:
+      - ./data/backups:/backups:ro
+      # Read-write: rclone saves Google's refreshed sign-in back to its config file.
+      - ./data/rclone:/config/rclone
+      - ./offsite.sh:/offsite.sh:ro
+    entrypoint: ["sh", "/offsite.sh"]
