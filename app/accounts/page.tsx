@@ -85,10 +85,10 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
   const Columns = ({ trend, name, cost, perYear }: { trend: T; name: string; cost: ReturnType<typeof onCost>; perYear: ReturnType<typeof yearly> }) => (
     <>
       <div className="hidden w-[15.5rem] shrink-0 justify-end sm:flex">{trend && <TrendCell trend={trend} name={name} currency={cur} />}</div>
-      <div className="hidden w-52 shrink-0 text-right md:block">
+      <div className="hidden w-56 shrink-0 text-right md:block">
         {cost && (
           <>
-            <p className={`num text-sm font-semibold ${tone(cost.pl)}`} title={`Value against what the units held cost, ${money(cost.cost, cur)} with fees`}>{signedMoney(cost.pl, cur)} ({pct(cost.plPct)})</p>
+            <p className={`num whitespace-nowrap text-sm font-semibold ${tone(cost.pl)}`} title={`Value against what the units held cost, ${money(cost.cost, cur)} with fees`}><Tag>held</Tag>{signedMoney(cost.pl, cur)} ({pct(cost.plPct)})</p>
             {/* One short line under it: profit taken by selling and the yearly return when there are any, else the cost.
                 The words that explain them are in the tooltip, so the row stays two lines like the others. */}
             {Math.abs(cost.realized) >= 0.5 || perYear ? (
@@ -96,18 +96,20 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
                 Math.abs(cost.realized) >= 0.5 && `${signedMoney(cost.realized, cur)} taken by selling: profit already locked in, not in the figure above, which is only what is still held.`,
                 perYear && `${pct(perYear.rate)} a year over ${perYear.years.toFixed(1)} years: the average return a year since the first money went in, everything sold included, compounded.`,
               ].filter(Boolean).join(" ")}>
-                {Math.abs(cost.realized) >= 0.5 && <><span className={`font-semibold ${tone(cost.realized)}`}>{signedCompact(cost.realized, cur)}</span> sold</>}
+                {Math.abs(cost.realized) >= 0.5 && <><Tag>sold</Tag><span className={`font-semibold ${tone(cost.realized)}`}>{signedCompact(cost.realized, cur)}</span></>}
                 {Math.abs(cost.realized) >= 0.5 && perYear && " · "}
-                {perYear && <span className={`font-semibold ${tone(perYear.rate)}`}>{pct(perYear.rate)}/yr</span>}
+                {perYear && <><Tag>yearly</Tag><span className={`font-semibold ${tone(perYear.rate)}`}>{pct(perYear.rate)}</span></>}
               </p>
             ) : (
-              <p className="num text-xs text-ink-3">on cost {compactMoney(cost.cost, cur)}</p>
+              <p className="num text-xs text-ink-3"><Tag>cost</Tag>{compactMoney(cost.cost, cur)}</p>
             )}
           </>
         )}
       </div>
     </>
   );
+  // A small word in front of a figure in the return column, saying which part of the result it is.
+  const Tag = ({ children }: { children: string }) => <span className="mr-1 text-[0.65rem] font-normal uppercase tracking-wide text-ink-3">{children}</span>;
   // On a phone the middle columns are hidden: the change over the period goes under the value instead.
   const PhoneGain = ({ trend }: { trend: T }) =>
     trend && <span className={`font-semibold md:hidden ${tone(trend.gain)}`} title={`Since ${day(trend.since)}`}>{signedMoney(trend.gain, cur)} · </span>;
@@ -133,13 +135,13 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
             )}
             {invs.length > 0 && <span>· investments <span className={`num font-semibold ${tone(invPl)}`}>{signedMoney(invPl, cur)} ({pct(invCost > 0 ? invPl / invCost : null)})</span></span>}
             {archivedCount > 0 && <span>· {archivedCount} archived, not counted</span>}
-            <Info label="About the small charts">Each small chart starts on the date at its left, the last 6 months or the day an asset first held anything. The line is the value itself, so money moved or sold shows as a step. Beside it is the change since that date, as a percentage and an amount: green for a gain, red for a loss, with money added or taken out set aside. The next column, and the investments total above, are different: value against what the units still held cost, fees included. Profit already taken by selling isn&apos;t in it, so it is shown under it as sold: the two together are the whole result. Next to it, /yr is the average return a year from the first money in to the latest price, compounded, with each amount paid in or taken out counted from its own date. It shows once an investment has been held a year or more. Units moved between your own assets would count as sold by one and bought by the other, so an asset that has moved units in or out has it only on the row of its category, when the other side is in the same category.</Info>
+            <Info label="About the small charts">Each small chart starts on the date at its left, the last 6 months or the day an asset first held anything. The line is the value itself, so money moved or sold shows as a step. Beside it is the change since that date, as a percentage and an amount: green for a gain, red for a loss, with money added or taken out set aside. The next column, and the investments total above, are different: value against what the units still held cost, fees included. Profit already taken by selling isn&apos;t in it, so it is shown under it as sold: the two together are the whole result. Next to it, yearly is the average return a year from the first money in to the latest price, compounded, with each amount paid in or taken out counted from its own date. It shows once an investment has been held a year or more. Units moved between your own assets would count as sold by one and bought by the other, so an asset that has moved units in or out has it only on the row of its category, when the other side is in the same category.</Info>
           </p>
           {/* Column names, at the same widths as the columns in each card below (the 1px of the card's border aside), kept in view under the top bar while the cards scroll. */}
           <div aria-hidden className="eyebrow sticky top-[57px] z-10 mb-0 flex items-end gap-3 bg-ground py-2 px-[calc(1rem+1px)] sm:px-[calc(1.5rem+1px)]">
             <div className="min-w-0 flex-1">Asset</div>
             <div className="hidden w-[15.5rem] shrink-0 text-right sm:block">Last 6 months</div>
-            <div className="hidden w-52 shrink-0 text-right md:block">Return on cost</div>
+            <div className="hidden w-56 shrink-0 text-right md:block">Return on cost</div>
             <div className="w-40 shrink-0 text-right sm:w-44">Value</div>
           </div>
           {groups.map(({ category, members, sum, headTrend }) => (
