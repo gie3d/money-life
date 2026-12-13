@@ -48,3 +48,19 @@ services:
       - ./data/backups:/backups
       - ./backup.sh:/backup.sh:ro
     entrypoint: ["sh", "/backup.sh"]
+
+  # Copies the backups off this machine, to Google Drive by default (OFFSITE_REMOTE), and keeps them there
+  # OFFSITE_KEEP_DAYS days. Does nothing until rclone is set up in ./data/rclone: see README.txt.
+  offsite:
+    image: rclone/rclone:1
+    restart: unless-stopped
+    environment:
+      OFFSITE_REMOTE: ${OFFSITE_REMOTE:-gdrive:money-life-backups}
+      OFFSITE_EVERY_MINUTES: ${OFFSITE_EVERY_MINUTES:-60}
+      OFFSITE_KEEP_DAYS: ${OFFSITE_KEEP_DAYS:-90}
+    volumes:
+      - ./data/backups:/backups:ro
+      # Read-write: rclone saves Google's refreshed sign-in back to its config file.
+      - ./data/rclone:/config/rclone
+      - ./offsite.sh:/offsite.sh:ro
+    entrypoint: ["sh", "/offsite.sh"]

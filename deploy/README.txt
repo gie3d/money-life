@@ -34,6 +34,30 @@ Run ./restore.sh with nothing after it to list the backups.
 Choose the password before the first start: Postgres ignores later changes to it.
 
 Admins
+Backups to Google Drive
+The `offsite` service copies each new backup to a "money-life-backups" folder in your Google Drive (checked every
+hour) and removes copies there after 90 days (OFFSITE_EVERY_MINUTES and OFFSITE_KEEP_DAYS in .env). It does nothing
+until it can sign in to Google, set up once:
+  1. On a computer with a browser (a Mac with Homebrew here), get a Google sign-in for rclone:
+       brew install rclone
+       rclone authorize "drive"
+     Sign in to Google when the browser opens; copy the token it prints, everything from { to }.
+  2. Here, give it to rclone:
+       mkdir -p data/rclone
+       sudo docker run --rm -it -v $PWD/data/rclone:/config/rclone rclone/rclone:1 config
+     n (new remote), name: gdrive, storage: drive, client_id and client_secret: leave empty,
+     scope: drive.file (rclone then sees only the files it made, not the rest of your Drive),
+     service_account_file: leave empty, advanced config: n, "Use web browser to automatically authenticate": n,
+     then paste the token. Shared drive: n. Keep, then q to quit.
+  3. Restart it and check that it copied:
+       sudo docker compose up -d offsite
+       sudo docker compose logs offsite
+     A "money-life-backups" folder appears in your Drive.
+data/rclone/rclone.conf can reach the files rclone made in your Drive: keep it as private as .env.
+To encrypt the copies before they leave, add an rclone "crypt" remote over gdrive (same config command) and set
+OFFSITE_REMOTE to it, e.g. OFFSITE_REMOTE=gdrive-crypt: ; keep its passwords somewhere safe, without them the copies
+can't be read.
+
 An admin can see every user (Settings > Manage users) and remove one. There is no way to become an admin from the
 app: promote someone with SQL on the server, after they have signed up:
      sudo docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \

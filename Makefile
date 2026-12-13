@@ -15,14 +15,14 @@ package: image
 	rm -rf $(DIST)
 	mkdir -p $(DIST)
 	docker save $(IMAGE) | gzip > $(DIST)/money-life-image.tar.gz
-	cp deploy/docker-compose.yml deploy/.env.example deploy/README.txt deploy/backup.sh deploy/restore.sh $(DIST)/
+	cp deploy/docker-compose.yml deploy/.env.example deploy/README.txt deploy/backup.sh deploy/offsite.sh deploy/restore.sh $(DIST)/
 	@echo
 	@echo "Package ready: $(DIST)  ($(PLATFORM))"
 	@echo "Copy it to the Umbrel, then follow $(DIST)/README.txt"
 
 # Build, upload to the Umbrel, load the image there and (re)start. Needs a .env in $(REMOTE) on first run.
 deploy: package
-	scp $(SSH_OPTS) $(DIST)/.env.example $(DIST)/docker-compose.yml $(DIST)/money-life-image.tar.gz $(DIST)/README.txt $(DIST)/backup.sh $(DIST)/restore.sh $(HOST):$(REMOTE)/
+	scp $(SSH_OPTS) $(DIST)/.env.example $(DIST)/docker-compose.yml $(DIST)/money-life-image.tar.gz $(DIST)/README.txt $(DIST)/backup.sh $(DIST)/offsite.sh $(DIST)/restore.sh $(HOST):$(REMOTE)/
 	ssh -t $(SSH_OPTS) $(HOST) 'cd $(REMOTE) && sudo docker load < money-life-image.tar.gz && sudo docker compose up -d'
 
 image:
