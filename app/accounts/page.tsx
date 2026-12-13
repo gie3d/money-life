@@ -125,6 +125,13 @@ export default async function AccountsPage({ searchParams }: PageProps<"/account
             {archivedCount > 0 && <span>· {archivedCount} archived, not counted</span>}
             <Info label="About the small charts">Each small chart starts on the date at its left, the last 6 months or the day an asset first held anything. The line is the value itself, so money moved or sold shows as a step. Beside it is the change since that date, as a percentage and an amount: green for a gain, red for a loss, with money added or taken out set aside. The next column, and the investments total above, are different: value against what the units still held cost, fees included (profit already taken by selling isn&apos;t in it). Under it is the average return a year from the first money in to the latest price, compounded, with each amount paid in or taken out counted from its own date. It shows once an investment has been held a year or more. Units moved between your own assets would count as sold by one and bought by the other, so an asset that has moved units in or out has it only on the row of its category, when the other side is in the same category.</Info>
           </p>
+          {/* Column names, at the same widths as the columns in each card below (the 1px of the card's border aside). */}
+          <div aria-hidden className="eyebrow -mb-3 flex items-end gap-3 px-[calc(1rem+1px)] sm:px-[calc(1.5rem+1px)]">
+            <div className="min-w-0 flex-1">Asset</div>
+            <div className="hidden w-[14.5rem] shrink-0 text-right sm:block">Last 6 months</div>
+            <div className="hidden w-52 shrink-0 text-right md:block">Return on cost</div>
+            <div className="w-40 shrink-0 text-right sm:w-44">Value</div>
+          </div>
           {groups.map(({ category, members, sum, headTrend }) => (
             <section key={category.id} className="card divide-y divide-line overflow-hidden">
               <div className="flex items-center gap-3 px-4 py-3 sm:px-6">
